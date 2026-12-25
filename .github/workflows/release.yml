@@ -166,6 +166,7 @@ jobs:
     runs-on: macos-latest
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         include:
           - label: Apple Silicon (arm64)
