@@ -6,6 +6,7 @@ import type {
   AudioConfig,
   DesktopSettings,
   StreamMode,
+  WebAudioSource,
 } from "../types/wavelink";
 
 export type NavTab =
@@ -39,6 +40,13 @@ interface WaveLinkStore {
   revokeTrustedDevice: (deviceId: string) => Promise<void>;
   removeTrustedDevice: (deviceId: string) => Promise<void>;
   updateSettings: (patch: Partial<DesktopSettings>) => Promise<void>;
+  setWebBridgeEnabled: (enabled: boolean) => Promise<void>;
+  setWebBridgeSource: (source: WebAudioSource) => Promise<void>;
+  setWebBridgeIp: (ip: string | null) => Promise<void>;
+  rotateWebBridgeQr: () => Promise<void>;
+  kickWebListener: (listenerId: number) => Promise<void>;
+  setWebBridgePaused: (paused: boolean) => Promise<void>;
+  setWebBridgeAudioControls: (volume: number, muted: boolean) => Promise<void>;
 }
 
 const isTauriRuntime = () =>
@@ -226,6 +234,69 @@ export const useWaveLinkStore = create<WaveLinkStore>((set, get) => ({
     try {
       await invoke("update_settings", { settings: next });
       applyThemeAndDir(next);
+      await get().refreshOverview();
+    } catch (err) {
+      set({ error: String(err) });
+    }
+  },
+
+  setWebBridgeEnabled: async (enabled) => {
+    try {
+      await invoke("set_web_bridge_enabled", { enabled });
+      await get().refreshOverview();
+    } catch (err) {
+      set({ error: String(err) });
+    }
+  },
+
+  setWebBridgeSource: async (source) => {
+    try {
+      await invoke("set_web_bridge_source", { source });
+      await get().refreshOverview();
+    } catch (err) {
+      set({ error: String(err) });
+    }
+  },
+
+  setWebBridgeIp: async (ip) => {
+    try {
+      await invoke("set_web_bridge_ip", { ip });
+      await get().refreshOverview();
+    } catch (err) {
+      set({ error: String(err) });
+    }
+  },
+
+  rotateWebBridgeQr: async () => {
+    try {
+      await invoke("rotate_web_bridge_qr");
+      await get().refreshOverview();
+    } catch (err) {
+      set({ error: String(err) });
+    }
+  },
+
+  kickWebListener: async (listenerId) => {
+    try {
+      await invoke("kick_web_listener", { listenerId });
+      await get().refreshOverview();
+    } catch (err) {
+      set({ error: String(err) });
+    }
+  },
+
+  setWebBridgePaused: async (paused) => {
+    try {
+      await invoke("set_web_bridge_paused", { paused });
+      await get().refreshOverview();
+    } catch (err) {
+      set({ error: String(err) });
+    }
+  },
+
+  setWebBridgeAudioControls: async (volume, muted) => {
+    try {
+      await invoke("set_web_bridge_audio_controls", { volume, muted });
       await get().refreshOverview();
     } catch (err) {
       set({ error: String(err) });

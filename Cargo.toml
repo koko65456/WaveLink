@@ -9,7 +9,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 
@@ -55,3 +55,9 @@ ringbuf = "0.4"
 
 # Desktop OS credential store
 keyring = "3.6"
+
+# Embedded LAN QR Web Receiver (zero-app mobile listening via WebSocket + offline SVG QR)
+tokio-tungstenite = { version = "0.26", default-features = false }
+futures-util = "0.3"
+sha1 = "0.10"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }

@@ -20,6 +20,9 @@ use wavelink_protocol::{AudioConfig, AudioStreamId, StreamMode};
 /// Callback invoked whenever an encoded Opus audio frame is ready for encrypted UDP transmission.
 pub type EncodedPacketCallback = Arc<dyn Fn(AudioStreamId, u64, Vec<u8>) + Send + Sync>;
 
+/// Callback invoked whenever a captured PCM f32 audio frame is ready for direct LAN WebSocket streaming.
+pub type PcmFrameCallback = Arc<dyn Fn(u32, u8, &[f32]) + Send + Sync>;
+
 /// Active incoming receive pipeline (JitterBuffer -> Opus Decoder -> VirtualMic or Speaker Output).
 struct ReceivePipeline {
     jitter: Arc<Mutex<AdaptiveJitterBuffer>>,
@@ -247,11 +250,99 @@ impl Drop for SendPipeline {
     }
 }
 
-/// Top-level Desktop AudioEngine managing all 5 WaveLink streaming modes.
+/// Active outgoing capture pipeline broadcasting raw PCM f32 frames to direct QR Web receivers.
+struct PcmBroadcastPipeline {
+    capture: AudioCapture,
+    stop_flag: Arc<AtomicBool>,
+    paused: Arc<AtomicBool>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+
+impl PcmBroadcastPipeline {
+    fn start(
+        req: CaptureRequest,
+        metrics: Arc<AudioMetrics>,
+        on_pcm: PcmFrameCallback,
+    ) -> Result<Self> {
+        let sample_rate = req.config.sample_rate;
+        let channels = req.config.channels;
+        let (capture, frame_rx) = AudioCapture::start(req, Arc::clone(&metrics))?;
+
+        let stop_flag = Arc::new(AtomicBool::new(false));
+        let stop_clone = Arc::clone(&stop_flag);
+        let paused = Arc::new(AtomicBool::new(false));
+        let paused_clone = Arc::clone(&paused);
+
+        let thread = std::thread::Builder::new()
+            .name("wavelink-web-pcm-broadcast".into())
+            .spawn(move || {
+                let mut window_bytes: u64 = 0;
+                let mut window_start = Instant::now();
+
+                while !stop_clone.load(Ordering::Relaxed) {
+                    let frame = match frame_rx.recv_timeout(Duration::from_millis(100)) {
+                        Ok(f) => f,
+                        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
+                        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+                    };
+
+                    if paused_clone.load(Ordering::Relaxed) {
+                        continue;
+                    }
+
+                    // 16-bit PCM wire size = 2 bytes per sample
+                    window_bytes += (frame.len() * 2) as u64;
+                    let elapsed = window_start.elapsed();
+                    if elapsed >= Duration::from_secs(1) {
+                        let bps = ((window_bytes * 8) as f64 / elapsed.as_secs_f64()) as u32;
+                        metrics.record_bitrate_bps(bps);
+                        window_bytes = 0;
+                        window_start = Instant::now();
+                    }
+
+                    metrics.inc_packets_sent();
+                    on_pcm(sample_rate, channels, &frame);
+                }
+            })
+            .expect("failed to spawn web PCM broadcast thread");
+
+        Ok(Self {
+            capture,
+            stop_flag,
+            paused,
+            thread: Some(thread),
+        })
+    }
+
+    fn set_gain(&self, params: AudioGainParams) {
+        self.capture.set_gain(params);
+    }
+
+    fn set_paused(&self, paused: bool) {
+        self.paused.store(paused, Ordering::Relaxed);
+    }
+
+    fn stop(&mut self) {
+        self.stop_flag.store(true, Ordering::SeqCst);
+        self.capture.stop();
+        if let Some(h) = self.thread.take() {
+            let _ = h.join();
+        }
+    }
+}
+
+impl Drop for PcmBroadcastPipeline {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+/// Top-level Desktop AudioEngine managing all 5 WaveLink streaming modes plus direct QR Web streaming.
 pub struct AudioEngine {
     metrics: Arc<AudioMetrics>,
     send_pipeline: Mutex<Option<SendPipeline>>,
     recv_pipeline: Mutex<Option<ReceivePipeline>>,
+    pcm_pipeline: Mutex<Option<PcmBroadcastPipeline>>,
     active_mode: Mutex<Option<StreamMode>>,
     active_config: Mutex<AudioConfig>,
     send_gain: Mutex<AudioGainParams>,
@@ -264,6 +355,7 @@ impl AudioEngine {
             metrics: Arc::new(AudioMetrics::new()),
             send_pipeline: Mutex::new(None),
             recv_pipeline: Mutex::new(None),
+            pcm_pipeline: Mutex::new(None),
             active_mode: Mutex::new(None),
             active_config: Mutex::new(AudioConfig::default()),
             send_gain: Mutex::new(AudioGainParams::default()),
@@ -433,10 +525,70 @@ impl AudioEngine {
         }
     }
 
+    /// Starts direct real-time PCM capture for zero-app QR Web browser listeners (Android & iPhone).
+    pub fn start_pcm_broadcast(
+        &self,
+        kind: CaptureSourceKind,
+        config: AudioConfig,
+        capture_device_node: Option<String>,
+        on_pcm: PcmFrameCallback,
+    ) -> Result<()> {
+        config.validate()?;
+        self.stop_pcm_broadcast();
+        let native_active = self.active_mode.lock().is_some();
+        if !native_active {
+            self.metrics.reset_for_new_session();
+            self.metrics.set_state(EngineState::Starting);
+        }
+
+        let pp = PcmBroadcastPipeline::start(
+            CaptureRequest {
+                kind,
+                target_node_name: capture_device_node,
+                config: config.clone(),
+            },
+            Arc::clone(&self.metrics),
+            on_pcm,
+        );
+
+        match pp {
+            Ok(pipeline) => {
+                pipeline.set_gain(*self.send_gain.lock());
+                *self.pcm_pipeline.lock() = Some(pipeline);
+                *self.active_config.lock() = config;
+                self.metrics.set_state(EngineState::Streaming);
+                info!("AudioEngine QR Web PCM broadcast started ({kind:?})");
+                Ok(())
+            }
+            Err(e) => {
+                if !native_active {
+                    self.metrics.set_state(EngineState::Error);
+                }
+                Err(e)
+            }
+        }
+    }
+
+    pub fn is_pcm_broadcasting(&self) -> bool {
+        self.pcm_pipeline.lock().is_some()
+    }
+
+    pub fn stop_pcm_broadcast(&self) {
+        if let Some(mut pp) = self.pcm_pipeline.lock().take() {
+            pp.stop();
+        }
+        if self.active_mode.lock().is_none() {
+            self.metrics.set_state(EngineState::Idle);
+        }
+    }
+
     pub fn set_send_gain(&self, params: AudioGainParams) {
         *self.send_gain.lock() = params;
         if let Some(sp) = self.send_pipeline.lock().as_ref() {
             sp.set_gain(params);
+        }
+        if let Some(pp) = self.pcm_pipeline.lock().as_ref() {
+            pp.set_gain(params);
         }
     }
 
@@ -448,8 +600,16 @@ impl AudioEngine {
     }
 
     pub fn set_paused(&self, paused: bool) {
+        let mut any = false;
         if let Some(sp) = self.send_pipeline.lock().as_ref() {
             sp.set_paused(paused);
+            any = true;
+        }
+        if let Some(pp) = self.pcm_pipeline.lock().as_ref() {
+            pp.set_paused(paused);
+            any = true;
+        }
+        if any {
             self.metrics.set_state(if paused {
                 EngineState::Paused
             } else {
@@ -477,6 +637,8 @@ impl AudioEngine {
             rp.stop();
         }
         *self.active_mode.lock() = None;
-        self.metrics.set_state(EngineState::Idle);
+        if self.pcm_pipeline.lock().is_none() {
+            self.metrics.set_state(EngineState::Idle);
+        }
     }
 }

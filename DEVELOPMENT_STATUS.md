@@ -3,7 +3,8 @@
 **Product:** WaveLink — *Your Sound. Everywhere.*  
 **Workspace:** `/home/njinji/التنزيلات/WaveLink`  
 **Host OS:** Fedora Linux 45 (Workstation Edition), Linux 7.3.8-300.fc45.x86_64  
-**Last Updated:** 2026-12-21
+**Last Updated:** 2026-12-25  
+**Release:** `v0.2.0` — Instant QR Phone Audio (Primary, Zero Phone App Required) + Cross-Platform Windows/macOS/Linux + Optional Android Pro App
 
 ---
 
@@ -44,10 +45,10 @@
 - **Phase 6 — Adaptive Audio & Real Diagnostics**
   - `AdaptiveJitterBuffer` on both Rust and Kotlin: out-of-order reordering, RFC 3550 interarrival jitter estimator, late packet dropping, in-band FEC & native Opus PLC recovery, underrun detection & adaptive buffer scaling.
   - Sample rates `16/24/44.1/48 kHz` (transparent 44.1 ↔ 48 kHz resampling), Mono/Stereo, Opus bitrates `32–256 kbps`, Low Latency / Balanced / High Quality / Custom presets, auto-bitrate adaptation, and zero-fake real-time `AudioMetrics`.
-- **Phase 7 — UI, Background Operation, Localization, Tests & Docs**
-  - Desktop Tauri 2 + React + TypeScript + Tailwind CSS + Zustand app with Dashboard, Audio Devices, Streaming Controls, Trusted Devices, Diagnostics, Settings, Pairing Modal, System Tray (Minimize to Tray, Open, Disconnect, Quit), XDG Autostart, Dark/Light themes, and English LTR + Arabic RTL.
-  - Android Jetpack Compose + MVVM + Hilt + Room + DataStore app with all 9 screens, `WaveLinkStreamingService` Foreground Service (dynamic `mediaPlayback|microphone|mediaProjection` types + persistent notification actions), Dark/Light themes, and English LTR + Arabic RTL.
-  - Complete documentation in `docs/`: `architecture.md`, `protocol.md`, `security.md`, `installation.md`, `troubleshooting.md`.
+- **Phase 8 — v0.2.0 Primary Instant QR Web Mode & Multi-OS Packaging**
+  - **Primary Zero-App Phone Streaming (`desktop/src-tauri/src/web_bridge.rs` + `web_player.html`):** Embedded local LAN HTTP + WebSocket (`WLWB` PCM16) audio receiver on port `48210`, offline Rust SVG QR generation, random 128-bit `OsRng` access token + 6-digit backup code, constant-time auth + per-IP rate limiting, live browser playback for **Android Chrome & iPhone/iPad Safari** (`Web Audio API` adaptive playout scheduler, real RTT/buffer/underrun diagnostics, volume/mute, real-time frequency visualizer, screen wake-lock, EN/AR toggle), and primary QR Hero Dashboard UI with source switching (System Audio / Desktop Mic), token rotation, and per-phone disconnect.
+  - **Cross-Platform Audio Backends:** Native Linux PipeWire + virtual microphone, Windows 10/11 WASAPI Loopback (zero extra drivers), macOS 12+ CoreAudio (`arm64` & `x64`) with static `libopus 1.5.2` linking (`audio-engine/build.rs`).
+  - **Automated Multi-OS CI & Official Download Site:** GitHub Actions matrix (`.github/workflows/release.yml`) producing Windows `.exe`/`.msi`, macOS `aarch64`/`x64` `.dmg`, Linux `.AppImage`/`.deb`/`.rpm`/`.tar.gz`, and optional Android `.apk`, served via English-primary (Arabic secondary toggle) GitHub Pages at `https://koko65456.github.io/WaveLink/`.
 
 ---
 

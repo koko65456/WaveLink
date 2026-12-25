@@ -2,7 +2,7 @@
 
 **Slogan:** *Your Sound. Everywhere.*
 
-WaveLink is a 100% local-network wireless audio streaming system linking Linux desktops (Fedora + PipeWire) and Android 10+ devices without accounts, cloud servers, or manual IP address entry.
+WaveLink is a 100% local-network wireless audio streaming system connecting **Windows**, **macOS**, and **Linux** desktops with **any Android or iPhone browser via QR Code (zero phone app required)** — plus an optional native Android 10+ Pro app — without accounts, cloud servers, or manual IP address entry.
 
 ---
 
@@ -10,23 +10,29 @@ WaveLink is a 100% local-network wireless audio streaming system linking Linux d
 
 ```mermaid
 flowchart LR
-    subgraph Desktop["Linux Desktop (Rust + Tauri 2 + React)"]
-        UI["React + TypeScript + Zustand UI"]
+    subgraph Desktop["Desktop (Rust + Tauri 2 + React — Linux / Windows / macOS)"]
+        UI["React + TypeScript + Zustand UI<br/>(Primary QR Dashboard)"]
         TC["DesktopController (Tauri 2)"]
-        PWCap["PipeWire Native Capture<br/>(System Sink Monitor / Mic)"]
-        PWVirt["PipeWire Virtual Mic<br/>(Audio/Source Node)"]
+        WB["WebBridge (HTTP + WebSocket :48210)<br/>Offline SVG QR + 128-bit Token"]
+        PWCap["Native OS Audio Capture<br/>(PipeWire / WASAPI Loopback / CoreAudio)"]
+        PWVirt["PipeWire Virtual Mic (Linux)"]
         CPAL["CPAL Audio Playback"]
         OpusD["libopus Encoder/Decoder<br/>+ AdaptiveJitterBuffer"]
         NetD["AutoDiscoveryService (mDNS + UDP)<br/>TCP Control + Encrypted UDP"]
     end
 
     subgraph LAN["Local Network (Wi-Fi / Ethernet)"]
+        WS["LAN HTTP + WebSocket (48210)<br/>WLWB PCM16 Frames + Token Auth"]
         MDNS["_wavelink._tcp.local. (mDNS)<br/>+ UDP Fallback (48201)"]
         TCP["TCP Control Channel (48200)<br/>X25519 + Ed25519 + ChaCha20-Poly1305"]
         UDP["UDP Audio Media (Ephemeral)<br/>ChaCha20-Poly1305 + Anti-Replay"]
     end
 
-    subgraph Android["Android 10+ (Kotlin + Compose + Hilt)"]
+    subgraph MobileWeb["Any Phone Browser (Primary — No App)"]
+        Browser["Android Chrome / iOS Safari<br/>Web Audio API Playout + Visualizer"]
+    end
+
+    subgraph Android["Optional Android Pro App (Kotlin + Compose)"]
         AUI["Jetpack Compose UI (9 Screens)"]
         FGS["WaveLinkStreamingService<br/>(Foreground Service)"]
         Track["AudioTrack (Low Latency)"]
@@ -37,7 +43,9 @@ flowchart LR
     end
 
     UI <--> TC
-    TC <--> PWCap & PWVirt & CPAL & OpusD & NetD
+    TC <--> WB & PWCap & PWVirt & CPAL & OpusD & NetD
+    WB <--> WS
+    WS <--> Browser
     NetD <--> MDNS & TCP & UDP
     MDNS & TCP & UDP <--> NetA
     NetA <--> OpusA & FGS & AUI & Store

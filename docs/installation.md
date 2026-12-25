@@ -1,6 +1,20 @@
 # WaveLink — Installation & Build Guide
 
-## 1. Linux Desktop (Fedora 42–45 with PipeWire)
+## 1. Quick Start — Instant Phone Audio via QR Code (No Phone App Needed)
+
+1. Install **WaveLink Desktop** on Windows, macOS, or Linux from [koko65456.github.io/WaveLink](https://koko65456.github.io/WaveLink/).
+2. Launch WaveLink — a live offline **QR Code** appears immediately on the Dashboard.
+3. Point **any Android or iPhone camera** (on the same Wi-Fi network) at the QR Code and tap **Play** in Chrome or Safari.
+
+Default local ports used by WaveLink:
+- `48210/tcp`: QR Direct Web Receiver (HTTP + WebSocket audio stream for mobile browsers)
+- `48200/tcp`: Encrypted `WLKP/1` control channel (optional Android Pro app)
+- `48201/udp`: Controlled UDP fallback discovery
+- `5353/udp`: mDNS / DNS-SD automatic discovery
+
+---
+
+## 2. Linux Desktop (All Distributions — Fedora, Ubuntu, Debian, Arch, openSUSE)
 
 ### Prerequisites
 
@@ -23,10 +37,11 @@ sudo dnf install -y \
 
 ### Firewall Configuration (Fedora Workstation)
 
-On Fedora Workstation, the default `FedoraWorkstation` firewalld zone already permits `1025-65535/tcp` and `1025-65535/udp`, which covers mDNS (`5353/udp`), WaveLink control (`48200/tcp`), UDP fallback discovery (`48201/udp`), and ephemeral UDP audio streams. If you use a stricter zone (e.g., `public`), open:
+On Fedora Workstation, the default `FedoraWorkstation` firewalld zone already permits `1025-65535/tcp` and `1025-65535/udp`, which covers QR Direct Web Mode (`48210/tcp`), mDNS (`5353/udp`), WaveLink control (`48200/tcp`), UDP fallback discovery (`48201/udp`), and ephemeral UDP audio streams. If you use a stricter zone (e.g., `public`), open:
 
 ```bash
 sudo firewall-cmd --add-service=mdns --permanent
+sudo firewall-cmd --add-port=48210/tcp --permanent
 sudo firewall-cmd --add-port=48200/tcp --permanent
 sudo firewall-cmd --add-port=48201/udp --permanent
 sudo firewall-cmd --reload
@@ -63,7 +78,23 @@ When Mode B (*Android Mic → Desktop Virtual Mic*) or Mode E (*Two-Way*) starts
 
 ---
 
-## 2. Android Application (Android 10 / API 29+)
+## 3. Windows 10 & 11 (x64)
+
+- Download the `.exe` (NSIS Setup) or `.msi` installer from [GitHub Releases](https://github.com/koko65456/WaveLink/releases/latest).
+- Uses native **Windows WASAPI Loopback** for desktop system audio capture with zero extra virtual audio drivers required.
+- On first launch, allow WaveLink through Windows Defender Firewall for **Private networks** so phones on your Wi-Fi can reach the QR Web Receiver (`48210/tcp`).
+
+---
+
+## 4. macOS 12+ (Apple Silicon & Intel)
+
+- Download `WaveLink_*_aarch64.dmg` (M1–M4) or `WaveLink_*_x64.dmg` (Intel) from [GitHub Releases](https://github.com/koko65456/WaveLink/releases/latest).
+- Drag **WaveLink.app** into **Applications**. `libopus` is statically linked (no Homebrew required).
+- For capturing macOS system output audio, install a free CoreAudio loopback driver such as **BlackHole 2ch** and select it under **Audio Devices**.
+
+---
+
+## 5. Optional Android Pro App (Android 10 / API 29+)
 
 ### Prerequisites
 
@@ -90,17 +121,9 @@ To sign a release APK/AAB for Google Play, supply keystore credentials via envir
 
 ---
 
-## 3. Hardware Testing Checklist
+## 6. Hardware Testing Checklist
 
-1. Connect the Fedora computer (Wi-Fi or Ethernet) and Android 10+ phone (Wi-Fi) to the same local network router.
-2. Launch **WaveLink Desktop** on Fedora (`target/release/wavelink-desktop`).
-3. Install the debug APK onto your phone (`adb install android/app/build/outputs/apk/debug/app-debug.apk`) and open **WaveLink**.
-4. Confirm the Fedora desktop appears automatically under **Nearby Devices** without entering an IP address.
-5. Tap **Connect**, enter the 6-digit code displayed on Fedora, and approve pairing on Fedora.
-6. Play audio on Fedora (e.g., music/video) and verify continuous playback on Android; test volume, mute, disconnect, and automatic reconnect.
-
----
-
-## 4. Future Windows Support Plan
-
-WaveLink's audio engine isolates platform audio APIs behind `AudioDeviceManager` and `AudioPlaybackSink`. Future Windows 10/11 support will add a `windows` WASAPI capture/loopback/playback backend (and virtual audio driver integration for virtual mic input) while reusing `wavelink-protocol`, `wavelink-network`, `AdaptiveJitterBuffer`, `libopus`, and the Tauri 2 + React UI unchanged. Windows is **not** claimed as supported until that backend is implemented and tested on Windows hardware.
+1. Connect the computer (Wi-Fi or Ethernet) and any Android or iPhone (Wi-Fi) to the same local network router.
+2. Launch **WaveLink Desktop**.
+3. **Primary QR Mode (No Phone App):** Point your phone camera at the QR Code shown on the Dashboard, open the link in Chrome or Safari, tap **Play**, and verify live computer audio plays with real-time volume and latency mode controls.
+4. **Optional Android Pro App:** Install the APK (`adb install android/app/build/outputs/apk/debug/app-debug.apk`), confirm the computer appears automatically under **Nearby Devices**, verify the 6-digit pairing code, and test two-way streaming and virtual microphone input.

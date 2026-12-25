@@ -1,8 +1,10 @@
 mod settings;
 mod state;
+mod web_bridge;
 
 use settings::DesktopSettings;
 use state::{AppOverviewSnapshot, DesktopController};
+use web_bridge::WebAudioSource;
 use std::sync::Arc;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -125,6 +127,48 @@ fn update_settings(
     ctrl.update_settings(settings)
 }
 
+#[tauri::command]
+fn set_web_bridge_enabled(ctrl: State<'_, Arc<DesktopController>>, enabled: bool) {
+    ctrl.set_web_bridge_enabled(enabled);
+}
+
+#[tauri::command]
+fn set_web_bridge_source(
+    ctrl: State<'_, Arc<DesktopController>>,
+    source: WebAudioSource,
+) -> Result<(), String> {
+    ctrl.set_web_bridge_source(source)
+}
+
+#[tauri::command]
+fn set_web_bridge_ip(ctrl: State<'_, Arc<DesktopController>>, ip: Option<String>) {
+    ctrl.set_web_bridge_ip(ip);
+}
+
+#[tauri::command]
+fn rotate_web_bridge_qr(ctrl: State<'_, Arc<DesktopController>>) {
+    ctrl.rotate_web_bridge_qr();
+}
+
+#[tauri::command]
+fn kick_web_listener(ctrl: State<'_, Arc<DesktopController>>, listener_id: u64) {
+    ctrl.kick_web_listener(listener_id);
+}
+
+#[tauri::command]
+fn set_web_bridge_paused(ctrl: State<'_, Arc<DesktopController>>, paused: bool) {
+    ctrl.set_web_bridge_paused(paused);
+}
+
+#[tauri::command]
+fn set_web_bridge_audio_controls(
+    ctrl: State<'_, Arc<DesktopController>>,
+    volume: f32,
+    muted: bool,
+) {
+    ctrl.set_web_bridge_audio_controls(volume, muted);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let _ = tracing_subscriber::fmt()
@@ -215,6 +259,13 @@ pub fn run() {
             revoke_trusted_device,
             remove_trusted_device,
             update_settings,
+            set_web_bridge_enabled,
+            set_web_bridge_source,
+            set_web_bridge_ip,
+            rotate_web_bridge_qr,
+            kick_web_listener,
+            set_web_bridge_paused,
+            set_web_bridge_audio_controls,
         ])
         .run(tauri::generate_context!())
         .expect("error while running WaveLink Desktop");

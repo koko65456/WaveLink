@@ -166,6 +166,34 @@ export interface DesktopSettings {
   audio_config: AudioConfig;
 }
 
+export type WebAudioSource = "system_audio" | "desktop_mic";
+
+export interface WebListenerInfo {
+  id: number;
+  label: string;
+  ip: string;
+  listening: boolean;
+  connected_secs: number;
+}
+
+export interface WebBridgeStatus {
+  enabled: boolean;
+  running: boolean;
+  port: number;
+  source: WebAudioSource;
+  streaming: boolean;
+  paused: boolean;
+  volume: number;
+  muted: boolean;
+  access_code: string;
+  selected_ip: string | null;
+  available_ips: string[];
+  primary_url: string | null;
+  display_url: string | null;
+  qr_svg: string | null;
+  listeners: WebListenerInfo[];
+}
+
 export interface AppOverviewSnapshot {
   device_id: string;
   device_name: string;
@@ -179,5 +207,6 @@ export interface AppOverviewSnapshot {
   active_session: ActiveSessionInfo | null;
   metrics: AudioMetricsSnapshot;
   pending_pairing: PendingPairingPrompt | null;
+  web_bridge: WebBridgeStatus;
   settings: DesktopSettings;
 }

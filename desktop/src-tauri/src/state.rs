@@ -2,6 +2,9 @@
 //! encrypted UDP audio transport, PipeWire AudioEngine, pairing prompts, and live state sync.
 
 use crate::settings::DesktopSettings;
+use crate::web_bridge::{
+    WebAudioSource, WebBridge, WebBridgeHooks, WebBridgeStatus, DEFAULT_WEB_BRIDGE_PORT,
+};
 use parking_lot::{Mutex, RwLock};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -71,6 +74,7 @@ pub struct AppOverviewSnapshot {
     pub active_session: Option<ActiveSessionInfo>,
     pub metrics: AudioMetricsSnapshot,
     pub pending_pairing: Option<PendingPairingPrompt>,
+    pub web_bridge: WebBridgeStatus,
     pub settings: DesktopSettings,
 }
 
@@ -107,6 +111,7 @@ pub struct DesktopController {
     control_port: RwLock<u16>,
     active_session: RwLock<Option<ActiveSessionHandle>>,
     pending_pairings: Mutex<HashMap<String, PendingPairingEntry>>,
+    web_bridge: Arc<WebBridge>,
 }
 
 impl DesktopController {
@@ -137,6 +142,7 @@ impl DesktopController {
             control_port: RwLock::new(DEFAULT_CONTROL_PORT),
             active_session: RwLock::new(None),
             pending_pairings: Mutex::new(HashMap::new()),
+            web_bridge: WebBridge::new(),
         }))
     }
 
@@ -199,6 +205,12 @@ impl DesktopController {
                     ctrl_disc.emit_state_snapshot();
                 }
             });
+
+            // 2.5 Start Embedded LAN QR Direct Web Receiver (Primary zero-app phone streaming!)
+            let wb_hooks: Arc<dyn WebBridgeHooks> = ctrl.clone();
+            if let Err(e) = ctrl.web_bridge.start(DEFAULT_WEB_BRIDGE_PORT, wb_hooks).await {
+                ctrl.emit_error(format!("QR Web Receiver startup error: {e}"));
+            }
 
             ctrl.emit_state_snapshot();
 
@@ -785,6 +797,7 @@ impl DesktopController {
             active_session: self.active_session.read().as_ref().map(|h| h.info.clone()),
             metrics: self.audio_engine.metrics_snapshot(),
             pending_pairing,
+            web_bridge: self.web_bridge.status(),
             settings,
         }
     }
@@ -877,10 +890,47 @@ impl DesktopController {
         Ok(())
     }
 
+    pub fn set_web_bridge_enabled(&self, enabled: bool) {
+        self.web_bridge.set_enabled(enabled);
+    }
+
+    pub fn set_web_bridge_source(&self, source: WebAudioSource) -> Result<(), String> {
+        self.web_bridge.set_source(source)
+    }
+
+    pub fn set_web_bridge_ip(&self, ip: Option<String>) {
+        self.web_bridge.set_selected_ip(ip);
+    }
+
+    pub fn rotate_web_bridge_qr(&self) {
+        self.web_bridge.rotate_credentials();
+    }
+
+    pub fn kick_web_listener(&self, listener_id: u64) {
+        self.web_bridge.kick_listener(listener_id);
+    }
+
+    pub fn set_web_bridge_paused(&self, paused: bool) {
+        self.web_bridge.set_paused(paused);
+        self.audio_engine.set_paused(paused);
+    }
+
+    pub fn set_web_bridge_audio_controls(&self, volume: f32, muted: bool) {
+        let v = volume.clamp(0.0, 2.0);
+        self.web_bridge.set_audio_controls(v, muted);
+        self.audio_engine.set_send_gain(AudioGainParams {
+            volume: v,
+            gain_db: 0.0,
+            muted,
+        });
+    }
+
     pub fn disconnect_session(&self) -> Result<(), String> {
         if let Some(handle) = self.active_session.read().as_ref() {
             let _ = handle.cmd_tx.send(SessionCommand::Disconnect);
         }
+        self.web_bridge.disconnect_all_listeners(1000);
+        self.audio_engine.stop_pcm_broadcast();
         Ok(())
     }
 
@@ -963,6 +1013,8 @@ impl DesktopController {
 
     pub fn shutdown(&self) {
         let _ = self.disconnect_session();
+        self.web_bridge.shutdown();
+        self.audio_engine.stop_pcm_broadcast();
         self.audio_engine.stop_stream();
         if let Some(disc) = self.discovery.read().as_ref() {
             disc.stop();
@@ -980,5 +1032,73 @@ impl DesktopController {
         if let Some(app) = self.app_handle.read().as_ref() {
             let _ = app.emit("wavelink://error", message);
         }
+    }
+}
+
+impl WebBridgeHooks for DesktopController {
+    fn device_name(&self) -> String {
+        self.settings.read().device_name.clone()
+    }
+
+    fn available_lan_ips(&self) -> Vec<String> {
+        let net = match self.discovery.read().as_ref() {
+            Some(d) => d.network_status(),
+            None => wavelink_network::discovery::network_monitor::inspect_network(),
+        };
+        let mut ips: Vec<String> = Vec::new();
+        // Prioritize Wi-Fi and Ethernet LAN interfaces before VPN/other
+        for iface in &net.interfaces {
+            let is_lan = matches!(
+                iface.kind,
+                wavelink_network::discovery::network_monitor::ConnectionKind::Wifi
+                    | wavelink_network::discovery::network_monitor::ConnectionKind::Ethernet
+            );
+            let ip_str = iface.ipv4.to_string();
+            if is_lan && !ips.contains(&ip_str) {
+                ips.push(ip_str);
+            }
+        }
+        for iface in &net.interfaces {
+            let ip_str = iface.ipv4.to_string();
+            if !ips.contains(&ip_str) {
+                ips.push(ip_str);
+            }
+        }
+        if ips.is_empty() {
+            if let Some(ip) = net.diagnostic_ipv4 {
+                ips.push(ip);
+            }
+        }
+        ips
+    }
+
+    fn start_web_capture(&self, source: WebAudioSource) -> Result<(), String> {
+        let (cfg, cap_dev) = {
+            let s = self.settings.read();
+            (s.audio_config.clone(), s.selected_capture_device.clone())
+        };
+        let wb = Arc::clone(&self.web_bridge);
+        let on_pcm: wavelink_audio::PcmFrameCallback =
+            Arc::new(move |sr, ch, pcm| wb.push_pcm_frame(sr, ch, pcm));
+
+        self.audio_engine
+            .start_pcm_broadcast(source.to_capture_kind(), cfg, cap_dev, on_pcm)
+            .map_err(|e| {
+                let msg = format!("Failed to start audio capture for QR phone streaming: {e}");
+                self.emit_error(msg.clone());
+                msg
+            })
+    }
+
+    fn stop_web_capture(&self) {
+        self.audio_engine.stop_pcm_broadcast();
+    }
+
+    fn is_web_capturing(&self) -> bool {
+        self.audio_engine.is_pcm_broadcasting()
+    }
+
+    fn on_web_bridge_changed(&self) {
+        self.emit_state_snapshot();
     }
 }

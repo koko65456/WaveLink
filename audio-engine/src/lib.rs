@@ -22,7 +22,7 @@ pub use capture::{AudioCapture, CaptureRequest, CaptureSourceKind};
 pub use decoding::AudioDecoder;
 pub use devices::{AudioDeviceInfo, AudioDeviceKind, AudioDeviceManager, AudioDeviceSnapshot};
 pub use encoding::AudioEncoder;
-pub use engine::{AudioEngine, EncodedPacketCallback};
+pub use engine::{AudioEngine, EncodedPacketCallback, PcmFrameCallback};
 pub use error::{AudioError, Result};
 pub use metrics::{AudioMetrics, AudioMetricsSnapshot, EngineState};
 pub use playback::{AudioPlaybackSink, CpalAudioOutput, PipeWireVirtualMic};

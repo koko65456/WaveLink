@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WaveLink — Your Sound. Everywhere.</title>
-  <meta name="description" content="WaveLink — Free, open-source, end-to-end encrypted wireless audio streaming over local Wi-Fi/LAN for Windows, macOS, all Linux distributions, and Android 10+. Zero manual IP entry." />
+  <meta name="description" content="WaveLink — Stream computer audio directly to any Android or iPhone by scanning a QR code with zero phone app installation. Free, open-source, 100% offline LAN audio for Windows, macOS, and all Linux distributions." />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -95,7 +95,7 @@
 
     @media (max-width: 780px) { .nav-links { display: none; } }
 
-    .hero { padding: 74px 0 48px; text-align: center; }
+    .hero { padding: 72px 0 46px; text-align: center; }
     .badge-row {
       display: inline-flex; align-items: center; gap: 8px;
       background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
@@ -104,9 +104,9 @@
     }
     .badge-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
     h1 {
-      font-size: clamp(2.1rem, 5vw, 3.6rem);
+      font-size: clamp(2.1rem, 5vw, 3.55rem);
       font-weight: 800; line-height: 1.15; letter-spacing: -0.025em;
-      max-width: 820px; margin: 0 auto 18px;
+      max-width: 860px; margin: 0 auto 18px;
     }
     .gradient-text {
       background: linear-gradient(135deg, #c4b5fd 0%, #8b5cf6 55%, #6d28d9 100%);
@@ -114,9 +114,9 @@
     }
     .hero-sub {
       color: var(--muted); font-size: clamp(1rem, 2vw, 1.15rem);
-      max-width: 700px; margin: 0 auto 30px;
+      max-width: 730px; margin: 0 auto 28px;
     }
-    .hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 34px; }
+    .hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 30px; }
     .btn-primary {
       display: inline-flex; align-items: center; gap: 10px;
       background: linear-gradient(135deg, var(--accent), var(--accent-dark));
@@ -134,9 +134,20 @@
     }
     .btn-secondary:hover { border-color: var(--accent); background: var(--bg-card-hover); }
 
+    .qr-spotlight {
+      max-width: 820px; margin: 18px auto 0;
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.14), rgba(16, 185, 129, 0.08));
+      border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+      border-radius: 18px; padding: 16px 22px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px;
+      font-size: 0.92rem;
+    }
+    .qr-spotlight strong { color: var(--text); }
+    .qr-spotlight span { color: var(--muted); }
+
     .wave-strip {
       display: flex; align-items: center; justify-content: center; gap: 6px;
-      height: 54px; margin: 14px auto 0;
+      height: 50px; margin: 22px auto 0;
     }
     .wave-bar {
       width: 5px; border-radius: 99px;
@@ -149,7 +160,7 @@
     }
 
     section { padding: 54px 0; }
-    .section-head { text-align: center; max-width: 700px; margin: 0 auto 38px; }
+    .section-head { text-align: center; max-width: 720px; margin: 0 auto 38px; }
     .section-head h2 { font-size: clamp(1.55rem, 3vw, 2.2rem); font-weight: 800; margin-bottom: 10px; }
     .section-head p { color: var(--muted); font-size: 0.98rem; }
 
@@ -173,6 +184,12 @@
       position: absolute; top: 14px; inset-inline-end: 14px;
       font-size: 0.72rem; font-weight: 800; padding: 3px 10px; border-radius: 999px;
       background: var(--accent); color: #fff;
+    }
+    .opt-tag {
+      display: inline-block; font-size: 0.7rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14); color: var(--green);
+      margin-bottom: 10px;
     }
     .os-header { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
     .os-icon {
@@ -258,12 +275,12 @@
       <a class="brand" href="#">
         <img src="./favicon.svg" alt="WaveLink" width="34" height="34" />
         <span class="brand-title">WaveLink</span>
-        <span class="brand-tag mono" id="nav-version">v0.1.0</span>
+        <span class="brand-tag mono" id="nav-version">v0.2.0</span>
       </a>
       <div class="nav-links">
         <a href="#downloads" data-i18n="navDownloads">Downloads</a>
+        <a href="#howto" data-i18n="navHowto">How QR Mode Works</a>
         <a href="#modes" data-i18n="navModes">Streaming Modes</a>
-        <a href="#howto" data-i18n="navHowto">How It Works</a>
         <a href="#security" data-i18n="navSecurity">Security</a>
         <a href="#faq" data-i18n="navFaq">FAQ</a>
       </div>
@@ -279,22 +296,26 @@
     <div class="container">
       <div class="badge-row">
         <span class="badge-dot"></span>
-        <span data-i18n="heroBadge">Free • Open Source • 100% Offline LAN • No Manual IP</span>
+        <span data-i18n="heroBadge">Scan QR • Zero Phone App Needed • Android &amp; iPhone • 100% Offline LAN</span>
       </div>
       <h1>
         <span data-i18n="heroTitle1">Your Sound. Everywhere.</span><br />
-        <span class="gradient-text" data-i18n="heroTitle2">Instant Wireless Audio for Every OS</span>
+        <span class="gradient-text" data-i18n="heroTitle2">Scan a QR Code. Listen on Any Phone.</span>
       </h1>
       <p class="hero-sub" data-i18n="heroSub">
-        Turn your Android phone into a wireless speaker or microphone for your computer over local Wi-Fi with zero-config discovery and end-to-end encryption — available for Windows, macOS, all Linux distributions, and Android.
+        Install WaveLink on your Windows, macOS, or Linux computer and scan the QR code with any Android or iPhone camera — your computer audio streams directly into your phone browser over local Wi-Fi with zero phone app installation.
       </p>
       <div class="hero-cta">
         <a class="btn-primary" id="smart-cta" href="#downloads">
-          <span id="smart-cta-label" data-i18n="heroDownloadBtn">Download WaveLink</span>
+          <span id="smart-cta-label" data-i18n="heroDownloadBtn">Download WaveLink Desktop</span>
         </a>
         <a class="btn-secondary" href="https://github.com/koko65456/WaveLink/releases" target="_blank" rel="noopener" data-i18n="heroAllReleases">
           All GitHub Releases
         </a>
+      </div>
+      <div class="qr-spotlight">
+        <strong data-i18n="spotTitle">📱 No Phone App Required:</strong>
+        <span data-i18n="spotDesc">Works instantly in Safari (iPhone/iPad) and Chrome (Android). Optional Android Pro APK is also included for Phone Mic → PC and locked-screen background playback.</span>
       </div>
       <div class="wave-strip" aria-hidden="true">
         <div class="wave-bar" style="height:20px;animation-delay:0.0s"></div>
@@ -315,41 +336,11 @@
   <section id="downloads">
     <div class="container">
       <div class="section-head">
-        <h2 data-i18n="dlTitle">Download WaveLink for Your Platform</h2>
-        <p data-i18n="dlSub">Install WaveLink Desktop on your computer and WaveLink Mobile on Android — native multi-OS builds verified with SHA-256 checksums.</p>
+        <h2 data-i18n="dlTitle">Download WaveLink Desktop for Your Computer</h2>
+        <p data-i18n="dlSub">Install WaveLink on your computer, open it, and scan the QR code with any Android or iPhone — verified multi-OS builds with SHA-256 checksums.</p>
       </div>
 
       <div class="downloads-grid">
-        <!-- Android Card -->
-        <article class="os-card" id="card-android">
-          <div>
-            <div class="os-header">
-              <div class="os-icon">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-              </div>
-              <div>
-                <div class="os-title">Android</div>
-                <div class="os-req">Android 10+ (API 29+)</div>
-              </div>
-            </div>
-            <p class="os-desc" data-i18n="androidDesc">
-              Stream computer audio to your phone headphones or use your phone mic as a wireless PC microphone with automatic discovery.
-            </p>
-            <div class="dl-list">
-              <a class="dl-btn primary" id="dl-android-apk" href="https://github.com/koko65456/WaveLink/releases/latest">
-                <span data-i18n="btnAndroidApk">Download Android APK</span>
-                <span class="dl-meta mono" id="size-android">APK</span>
-              </a>
-            </div>
-          </div>
-          <div class="qr-wrap">
-            <img class="qr-img" id="android-qr" alt="QR Code Android APK" />
-            <div style="font-size:0.78rem;color:var(--muted)" data-i18n="qrHint">
-              Scan with your phone camera to download the APK directly without a cable.
-            </div>
-          </div>
-        </article>
-
         <!-- Windows Card -->
         <article class="os-card" id="card-windows">
           <div>
@@ -363,7 +354,7 @@
               </div>
             </div>
             <p class="os-desc" data-i18n="windowsDesc">
-              Native Windows WASAPI Loopback system audio capture with zero extra drivers, microphone streaming, and system tray integration.
+              Built-in QR Direct Web Receiver + native Windows WASAPI Loopback system audio capture with zero extra drivers and system tray support.
             </p>
             <div class="dl-list">
               <a class="dl-btn primary" id="dl-win-exe" href="https://github.com/koko65456/WaveLink/releases/latest">
@@ -391,7 +382,7 @@
               </div>
             </div>
             <p class="os-desc" data-i18n="macDesc">
-              Native builds for Apple Silicon (M1–M4) and Intel Macs with CoreAudio and statically linked libopus (no Homebrew required).
+              Built-in QR Direct Web Receiver + native builds for Apple Silicon (M1–M4) and Intel Macs with CoreAudio and static libopus (no Homebrew required).
             </p>
             <div class="dl-list">
               <a class="dl-btn primary" id="dl-mac-arm" href="https://github.com/koko65456/WaveLink/releases/latest">
@@ -419,7 +410,7 @@
               </div>
             </div>
             <p class="os-desc" data-i18n="linuxDesc">
-              Native PipeWire integration (including automatic virtual microphone) with seamless ALSA/PulseAudio fallback across every distro.
+              Built-in QR Direct Web Receiver + native PipeWire capture &amp; virtual microphone with seamless ALSA/PulseAudio fallback across every distro.
             </p>
             <div class="dl-list">
               <a class="dl-btn primary" id="dl-linux-appimage" href="https://github.com/koko65456/WaveLink/releases/latest">
@@ -441,6 +432,37 @@
             </div>
           </div>
         </article>
+
+        <!-- Optional Android Pro App Card -->
+        <article class="os-card" id="card-android">
+          <div>
+            <span class="opt-tag" data-i18n="androidOptTag">Optional Pro Companion App</span>
+            <div class="os-header">
+              <div class="os-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+              </div>
+              <div>
+                <div class="os-title" data-i18n="androidTitle">Android Pro App</div>
+                <div class="os-req">Android 10+ (API 29+) • Not required for QR Mode</div>
+              </div>
+            </div>
+            <p class="os-desc" data-i18n="androidDesc">
+              Optional APK for power users: adds Phone Mic → PC Virtual Microphone, Two-Way Full Duplex, mDNS auto-discovery, and locked-screen background playback.
+            </p>
+            <div class="dl-list">
+              <a class="dl-btn" id="dl-android-apk" href="https://github.com/koko65456/WaveLink/releases/latest">
+                <span data-i18n="btnAndroidApk">Download Optional Android APK</span>
+                <span class="dl-meta mono" id="size-android">APK</span>
+              </a>
+            </div>
+          </div>
+          <div class="qr-wrap">
+            <img class="qr-img" id="android-qr" alt="QR Code Android APK" />
+            <div style="font-size:0.78rem;color:var(--muted)" data-i18n="qrHint">
+              Want the optional Android Pro APK? Scan to download directly on Android.
+            </div>
+          </div>
+        </article>
       </div>
 
       <div class="cmd-box">
@@ -449,7 +471,7 @@
             One-line install on any Linux distro (no sudo required):
           </div>
           <div class="cmd-code mono" id="linux-cmd">
-            curl -fsSL https://github.com/koko65456/WaveLink/releases/latest/download/WaveLink-v0.1.0-linux-x86_64.tar.gz | tar -xz &amp;&amp; ./wavelink-linux-x86_64/install.sh
+            curl -fsSL https://github.com/koko65456/WaveLink/releases/latest/download/WaveLink-v0.2.0-linux-x86_64.tar.gz | tar -xz &amp;&amp; ./wavelink-linux-x86_64/install.sh
           </div>
         </div>
         <button class="pill-btn" id="copy-cmd-btn" data-i18n="copyCmd">Copy Command</button>
@@ -457,62 +479,62 @@
     </div>
   </section>
 
-  <section id="modes">
+  <section id="howto">
     <div class="container">
       <div class="section-head">
-        <h2 data-i18n="modesTitle">5 Real Audio Streaming Modes</h2>
-        <p data-i18n="modesSub">Opus encoding from 32 to 256 kbps, up to 48 kHz Stereo, with an adaptive jitter buffer and Packet Loss Concealment.</p>
+        <h2 data-i18n="howTitle">Listen on Your Phone in 10 Seconds</h2>
+        <p data-i18n="howSub">No phone app to install, no cloud accounts, and no typing IP addresses.</p>
       </div>
       <div class="grid-3">
         <div class="card">
-          <h3 data-i18n="m1t">Desktop Audio → Android</h3>
-          <p data-i18n="m1d">Turn your Android phone and headphones into a low-latency wireless speaker for movies, music, and games.</p>
+          <div class="step-num">1</div>
+          <h3 data-i18n="s1t">Open WaveLink on Your PC</h3>
+          <p data-i18n="s1d">Install and launch WaveLink Desktop on Windows, macOS, or Linux — a live QR code appears immediately on the Dashboard.</p>
         </div>
         <div class="card">
-          <h3 data-i18n="m2t">Android Mic → Desktop</h3>
-          <p data-i18n="m2d">Use your Android microphone inside Discord, OBS, or browsers (creates a native PipeWire Virtual Microphone on Linux).</p>
+          <div class="step-num">2</div>
+          <h3 data-i18n="s2t">Scan QR with Any Phone</h3>
+          <p data-i18n="s2d">Point your Android or iPhone camera at the QR code on the same Wi-Fi. The WaveLink web player opens instantly in Chrome or Safari.</p>
         </div>
         <div class="card">
-          <h3 data-i18n="m3t">Two-Way Full Duplex</h3>
-          <p data-i18n="m3d">Listen to desktop audio and talk through your Android microphone simultaneously with independent controls and feedback isolation.</p>
-        </div>
-        <div class="card">
-          <h3 data-i18n="m4t">Desktop Mic → Android</h3>
-          <p data-i18n="m4d">Stream your desktop studio microphone directly to your Android device over your LAN.</p>
-        </div>
-        <div class="card">
-          <h3 data-i18n="m5t">Android Audio → Desktop</h3>
-          <p data-i18n="m5d">Share permitted Android playback audio to desktop speakers via AudioPlaybackCapture while respecting Android DRM policies.</p>
-        </div>
-        <div class="card">
-          <h3 data-i18n="m6t">Real-Time Diagnostics</h3>
-          <p data-i18n="m6d">Inspect live measured RTT latency, interarrival jitter, packet loss %, bitrate, buffer depth, and underruns — zero fake numbers.</p>
+          <div class="step-num">3</div>
+          <h3 data-i18n="s3t">Tap Play &amp; Enjoy</h3>
+          <p data-i18n="s3d">Tap the Play button on your phone to hear live computer audio with volume control, latency presets, and real-time diagnostics.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="howto">
+  <section id="modes">
     <div class="container">
       <div class="section-head">
-        <h2 data-i18n="howTitle">Ready in 30 Seconds</h2>
-        <p data-i18n="howSub">No cloud accounts, no sign-ups, and no typing IP addresses.</p>
+        <h2 data-i18n="modesTitle">Instant QR Mode + Pro Streaming Modes</h2>
+        <p data-i18n="modesSub">Start instantly from any mobile browser, or pair the optional Android Pro app for two-way audio and virtual microphone routing.</p>
       </div>
       <div class="grid-3">
         <div class="card">
-          <div class="step-num">1</div>
-          <h3 data-i18n="s1t">Install WaveLink</h3>
-          <p data-i18n="s1d">Install WaveLink Desktop (Windows / macOS / Linux) and the Android APK on your phone.</p>
+          <h3 data-i18n="m1t">Instant QR Mode (Android &amp; iPhone)</h3>
+          <p data-i18n="m1d">Stream computer system audio or desktop mic straight into any mobile browser over local Wi-Fi — zero phone app needed.</p>
         </div>
         <div class="card">
-          <div class="step-num">2</div>
-          <h3 data-i18n="s2t">Join the Same Wi-Fi / LAN</h3>
-          <p data-i18n="s2d">Open both apps — your computer appears automatically via mDNS with controlled UDP fallback.</p>
+          <h3 data-i18n="m2t">Android Mic → Desktop (Pro App)</h3>
+          <p data-i18n="m2d">Use your Android microphone inside Discord, OBS, or browsers (creates a native PipeWire Virtual Microphone on Linux).</p>
         </div>
         <div class="card">
-          <div class="step-num">3</div>
-          <h3 data-i18n="s3t">Verify 6-Digit Code &amp; Stream</h3>
-          <p data-i18n="s3d">Confirm the one-time 6-digit pairing code to trust the device, then connect in one tap.</p>
+          <h3 data-i18n="m3t">Two-Way Full Duplex (Pro App)</h3>
+          <p data-i18n="m3d">Listen to desktop audio and talk through your Android microphone simultaneously with independent controls and feedback isolation.</p>
+        </div>
+        <div class="card">
+          <h3 data-i18n="m4t">Desktop Mic → Phone</h3>
+          <p data-i18n="m4d">Switch source to Computer Microphone with one click to stream your studio mic to any connected phone.</p>
+        </div>
+        <div class="card">
+          <h3 data-i18n="m5t">Android Audio → Desktop (Pro App)</h3>
+          <p data-i18n="m5d">Share permitted Android playback audio to desktop speakers via AudioPlaybackCapture while respecting Android DRM policies.</p>
+        </div>
+        <div class="card">
+          <h3 data-i18n="m6t">Real-Time Diagnostics</h3>
+          <p data-i18n="m6d">Inspect live measured RTT latency, buffer depth, sample rate, bitrate, and underruns — zero fake numbers.</p>
         </div>
       </div>
     </div>
@@ -521,21 +543,21 @@
   <section id="security">
     <div class="container">
       <div class="section-head">
-        <h2 data-i18n="secTitle">Built-In End-to-End LAN Security</h2>
-        <p data-i18n="secSub">Your audio never leaves your local network — zero cloud servers and zero tracking.</p>
+        <h2 data-i18n="secTitle">Private &amp; Secured on Your Local Network</h2>
+        <p data-i18n="secSub">Your audio never leaves your local Wi-Fi/LAN — zero cloud servers, zero accounts, and zero tracking.</p>
       </div>
       <div class="grid-3">
         <div class="card">
-          <h3 class="mono">X25519 + Ed25519</h3>
-          <p data-i18n="sec1">Fresh ephemeral X25519 keys per session and Ed25519 identity verification protect against MITM attacks and alert on identity changes.</p>
+          <h3 data-i18n="sec1t">128-Bit QR Token &amp; 6-Digit Code</h3>
+          <p data-i18n="sec1">Every QR link embeds a cryptographic random access token with rate-limited verification, instant QR regeneration, and one-click listener disconnect.</p>
         </div>
         <div class="card">
-          <h3 class="mono">ChaCha20-Poly1305</h3>
-          <p data-i18n="sec2">ChaCha20-Poly1305 AEAD authenticates and encrypts every TCP control frame and UDP audio packet with 64-packet anti-replay protection.</p>
+          <h3 class="mono">X25519 + ChaCha20-Poly1305</h3>
+          <p data-i18n="sec2">For the native Android Pro app, WLKP/1 enforces ephemeral X25519 key exchange, Ed25519 identity verification, and AEAD encryption with anti-replay protection.</p>
         </div>
         <div class="card">
-          <h3 data-i18n="sec3t">Trusted Device Management</h3>
-          <p data-i18n="sec3">Rename paired devices, toggle auto-connect, or revoke access at any time from either device.</p>
+          <h3 data-i18n="sec3t">Full Host Control</h3>
+          <p data-i18n="sec3">See every connected phone live on your computer, pause or mute anytime, kick unwanted listeners, or turn off QR Web Mode with a single click.</p>
         </div>
       </div>
     </div>
@@ -548,12 +570,12 @@
       </div>
       <div class="faq-list">
         <details class="faq">
-          <summary data-i18n="f1q">Does WaveLink require an internet connection?</summary>
-          <p data-i18n="f1a">No. WaveLink operates 100% over your local Wi-Fi or Ethernet LAN and never requires cloud servers or accounts.</p>
+          <summary data-i18n="f0q">Do I need to install an app on my Android or iPhone?</summary>
+          <p data-i18n="f0a">No! Simply install WaveLink on your computer and scan the QR code with your Android or iPhone camera — it opens directly in Chrome or Safari with zero app installation.</p>
         </details>
         <details class="faq">
-          <summary data-i18n="f2q">Why does Android ask to allow installing from unknown sources?</summary>
-          <p data-i18n="f2a">Because the APK is downloaded directly from GitHub Releases rather than Google Play. Allow installs from your browser or file manager to proceed.</p>
+          <summary data-i18n="f1q">Does WaveLink require an internet connection?</summary>
+          <p data-i18n="f1a">No. WaveLink operates 100% over your local Wi-Fi or Ethernet LAN (including offline QR generation) and never connects to any cloud server.</p>
         </details>
         <details class="faq">
           <summary data-i18n="f5q">Windows SmartScreen or macOS Gatekeeper warning on first run?</summary>
@@ -564,8 +586,8 @@
           <p data-i18n="f3a">Windows (WASAPI Loopback) and Linux (PipeWire) capture desktop audio out of the box. On macOS, install a free CoreAudio loopback driver like BlackHole 2ch and select it in Audio Devices.</p>
         </details>
         <details class="faq">
-          <summary data-i18n="f4q">My computer is not appearing automatically — what should I check?</summary>
-          <p data-i18n="f4a">Confirm both devices are on the same router/subnet (not an isolated guest Wi-Fi) and enable Local Network / LAN access if you are running a VPN.</p>
+          <summary data-i18n="f4q">My phone cannot open the QR link — what should I check?</summary>
+          <p data-i18n="f4a">Make sure your phone and computer are on the same Wi-Fi/router subnet (not guest Wi-Fi with AP isolation), allow TCP port 48210 in your computer firewall if prompted, and select the matching LAN IP interface in WaveLink Dashboard if you have multiple adapters.</p>
         </details>
       </div>
     </div>
@@ -588,165 +610,175 @@
 
   <script>
     const REPO = "koko65456/WaveLink";
-    const FALLBACK_TAG = "v0.1.0";
+    const FALLBACK_TAG = "v0.2.0";
 
     const I18N = {
       en: {
         navDownloads: "Downloads",
+        navHowto: "How QR Mode Works",
         navModes: "Streaming Modes",
-        navHowto: "How It Works",
         navSecurity: "Security",
         navFaq: "FAQ",
-        heroBadge: "Free • Open Source • 100% Offline LAN • No Manual IP",
+        heroBadge: "Scan QR • Zero Phone App Needed • Android & iPhone • 100% Offline LAN",
         heroTitle1: "Your Sound. Everywhere.",
-        heroTitle2: "Instant Wireless Audio for Every OS",
-        heroSub: "Turn your Android phone into a wireless speaker or microphone for your computer over local Wi-Fi with zero-config discovery and end-to-end encryption — available for Windows, macOS, all Linux distributions, and Android.",
-        heroDownloadBtn: "Download WaveLink",
+        heroTitle2: "Scan a QR Code. Listen on Any Phone.",
+        heroSub: "Install WaveLink on your Windows, macOS, or Linux computer and scan the QR code with any Android or iPhone camera — your computer audio streams directly into your phone browser over local Wi-Fi with zero phone app installation.",
+        heroDownloadBtn: "Download WaveLink Desktop",
         heroAllReleases: "All GitHub Releases",
-        dlTitle: "Download WaveLink for Your Platform",
-        dlSub: "Install WaveLink Desktop on your computer and WaveLink Mobile on Android — native multi-OS builds verified with SHA-256 checksums.",
-        androidDesc: "Stream computer audio to your phone headphones or use your phone mic as a wireless PC microphone with automatic discovery.",
-        btnAndroidApk: "Download Android APK",
-        qrHint: "Scan with your phone camera to download the APK directly without a cable.",
-        windowsDesc: "Native Windows WASAPI Loopback system audio capture with zero extra drivers, microphone streaming, and system tray integration.",
+        spotTitle: "📱 No Phone App Required:",
+        spotDesc: "Works instantly in Safari (iPhone/iPad) and Chrome (Android). Optional Android Pro APK is also included for Phone Mic → PC and locked-screen background playback.",
+        dlTitle: "Download WaveLink Desktop for Your Computer",
+        dlSub: "Install WaveLink on your computer, open it, and scan the QR code with any Android or iPhone — verified multi-OS builds with SHA-256 checksums.",
+        windowsDesc: "Built-in QR Direct Web Receiver + native Windows WASAPI Loopback system audio capture with zero extra drivers and system tray support.",
         btnWinExe: "Windows Installer (.exe)",
         btnWinMsi: "Windows Package (.msi)",
-        macDesc: "Native builds for Apple Silicon (M1–M4) and Intel Macs with CoreAudio and statically linked libopus (no Homebrew required).",
+        macDesc: "Built-in QR Direct Web Receiver + native builds for Apple Silicon (M1–M4) and Intel Macs with CoreAudio and static libopus (no Homebrew required).",
         btnMacArm: "Apple Silicon (M1–M4)",
         btnMacIntel: "Mac Intel (x64)",
         linuxTitle: "All Linux Distributions",
-        linuxDesc: "Native PipeWire integration (including automatic virtual microphone) with seamless ALSA/PulseAudio fallback across every distro.",
+        linuxDesc: "Built-in QR Direct Web Receiver + native PipeWire capture & virtual microphone with seamless ALSA/PulseAudio fallback across every distro.",
         btnLinuxAppImage: "Universal Linux (.AppImage)",
         btnLinuxTar: "Portable Archive + Installer (.tar.gz)",
+        androidOptTag: "Optional Pro Companion App",
+        androidTitle: "Android Pro App",
+        androidDesc: "Optional APK for power users: adds Phone Mic → PC Virtual Microphone, Two-Way Full Duplex, mDNS auto-discovery, and locked-screen background playback.",
+        btnAndroidApk: "Download Optional Android APK",
+        qrHint: "Want the optional Android Pro APK? Scan to download directly on Android.",
         linuxOneLinerTitle: "One-line install on any Linux distro (no sudo required):",
         copyCmd: "Copy Command",
         copied: "Copied ✓",
-        modesTitle: "5 Real Audio Streaming Modes",
-        modesSub: "Opus encoding from 32 to 256 kbps, up to 48 kHz Stereo, with an adaptive jitter buffer and Packet Loss Concealment.",
-        m1t: "Desktop Audio → Android",
-        m1d: "Turn your Android phone and headphones into a low-latency wireless speaker for movies, music, and games.",
-        m2t: "Android Mic → Desktop",
+        howTitle: "Listen on Your Phone in 10 Seconds",
+        howSub: "No phone app to install, no cloud accounts, and no typing IP addresses.",
+        s1t: "Open WaveLink on Your PC",
+        s1d: "Install and launch WaveLink Desktop on Windows, macOS, or Linux — a live QR code appears immediately on the Dashboard.",
+        s2t: "Scan QR with Any Phone",
+        s2d: "Point your Android or iPhone camera at the QR code on the same Wi-Fi. The WaveLink web player opens instantly in Chrome or Safari.",
+        s3t: "Tap Play & Enjoy",
+        s3d: "Tap the Play button on your phone to hear live computer audio with volume control, latency presets, and real-time diagnostics.",
+        modesTitle: "Instant QR Mode + Pro Streaming Modes",
+        modesSub: "Start instantly from any mobile browser, or pair the optional Android Pro app for two-way audio and virtual microphone routing.",
+        m1t: "Instant QR Mode (Android & iPhone)",
+        m1d: "Stream computer system audio or desktop mic straight into any mobile browser over local Wi-Fi — zero phone app needed.",
+        m2t: "Android Mic → Desktop (Pro App)",
         m2d: "Use your Android microphone inside Discord, OBS, or browsers (creates a native PipeWire Virtual Microphone on Linux).",
-        m3t: "Two-Way Full Duplex",
+        m3t: "Two-Way Full Duplex (Pro App)",
         m3d: "Listen to desktop audio and talk through your Android microphone simultaneously with independent controls and feedback isolation.",
-        m4t: "Desktop Mic → Android",
-        m4d: "Stream your desktop studio microphone directly to your Android device over your LAN.",
-        m5t: "Android Audio → Desktop",
+        m4t: "Desktop Mic → Phone",
+        m4d: "Switch source to Computer Microphone with one click to stream your studio mic to any connected phone.",
+        m5t: "Android Audio → Desktop (Pro App)",
         m5d: "Share permitted Android playback audio to desktop speakers via AudioPlaybackCapture while respecting Android DRM policies.",
         m6t: "Real-Time Diagnostics",
-        m6d: "Inspect live measured RTT latency, interarrival jitter, packet loss %, bitrate, buffer depth, and underruns — zero fake numbers.",
-        howTitle: "Ready in 30 Seconds",
-        howSub: "No cloud accounts, no sign-ups, and no typing IP addresses.",
-        s1t: "Install WaveLink",
-        s1d: "Install WaveLink Desktop (Windows / macOS / Linux) and the Android APK on your phone.",
-        s2t: "Join the Same Wi-Fi / LAN",
-        s2d: "Open both apps — your computer appears automatically via mDNS with controlled UDP fallback.",
-        s3t: "Verify 6-Digit Code & Stream",
-        s3d: "Confirm the one-time 6-digit pairing code to trust the device, then connect in one tap.",
-        secTitle: "Built-In End-to-End LAN Security",
-        secSub: "Your audio never leaves your local network — zero cloud servers and zero tracking.",
-        sec1: "Fresh ephemeral X25519 keys per session and Ed25519 identity verification protect against MITM attacks and alert on identity changes.",
-        sec2: "ChaCha20-Poly1305 AEAD authenticates and encrypts every TCP control frame and UDP audio packet with 64-packet anti-replay protection.",
-        sec3t: "Trusted Device Management",
-        sec3: "Rename paired devices, toggle auto-connect, or revoke access at any time from either device.",
+        m6d: "Inspect live measured RTT latency, buffer depth, sample rate, bitrate, and underruns — zero fake numbers.",
+        secTitle: "Private & Secured on Your Local Network",
+        secSub: "Your audio never leaves your local Wi-Fi/LAN — zero cloud servers, zero accounts, and zero tracking.",
+        sec1t: "128-Bit QR Token & 6-Digit Code",
+        sec1: "Every QR link embeds a cryptographic random access token with rate-limited verification, instant QR regeneration, and one-click listener disconnect.",
+        sec2: "For the native Android Pro app, WLKP/1 enforces ephemeral X25519 key exchange, Ed25519 identity verification, and AEAD encryption with anti-replay protection.",
+        sec3t: "Full Host Control",
+        sec3: "See every connected phone live on your computer, pause or mute anytime, kick unwanted listeners, or turn off QR Web Mode with a single click.",
         faqTitle: "Frequently Asked Questions",
+        f0q: "Do I need to install an app on my Android or iPhone?",
+        f0a: "No! Simply install WaveLink on your computer and scan the QR code with your Android or iPhone camera — it opens directly in Chrome or Safari with zero app installation.",
         f1q: "Does WaveLink require an internet connection?",
-        f1a: "No. WaveLink operates 100% over your local Wi-Fi or Ethernet LAN and never requires cloud servers or accounts.",
-        f2q: "Why does Android ask to allow installing from unknown sources?",
-        f2a: "Because the APK is downloaded directly from GitHub Releases rather than Google Play. Allow installs from your browser or file manager to proceed.",
+        f1a: "No. WaveLink operates 100% over your local Wi-Fi or Ethernet LAN (including offline QR generation) and never connects to any cloud server.",
         f5q: "Windows SmartScreen or macOS Gatekeeper warning on first run?",
         f5a: "Open-source community builds are unsigned. On Windows click “More info → Run anyway”. On macOS, open System Settings → Privacy & Security → “Open Anyway” (or right-click WaveLink.app → Open).",
         f3q: "How does system audio capture work on macOS?",
         f3a: "Windows (WASAPI Loopback) and Linux (PipeWire) capture desktop audio out of the box. On macOS, install a free CoreAudio loopback driver like BlackHole 2ch and select it in Audio Devices.",
-        f4q: "My computer is not appearing automatically — what should I check?",
-        f4a: "Confirm both devices are on the same router/subnet (not an isolated guest Wi-Fi) and enable Local Network / LAN access if you are running a VPN.",
+        f4q: "My phone cannot open the QR link — what should I check?",
+        f4a: "Make sure your phone and computer are on the same Wi-Fi/router subnet (not guest Wi-Fi with AP isolation), allow TCP port 48210 in your computer firewall if prompted, and select the matching LAN IP interface in WaveLink Dashboard if you have multiple adapters.",
         footerSlogan: "Your Sound. Everywhere.",
         releasesLink: "Releases",
         docsLink: "Installation Guide",
         secLink: "Security",
         helpLink: "Troubleshooting",
         recBadge: "Recommended for You",
-        ctaAndroid: "Download for Android (APK)",
+        ctaMobile: "No Phone App Needed — Get Desktop App",
         ctaWindows: "Download for Windows (.exe)",
         ctaMac: "Download for macOS (.dmg)",
         ctaLinux: "Download for Linux (.AppImage)"
       },
       ar: {
         navDownloads: "التحميل",
+        navHowto: "طريقة المسح بـ QR",
         navModes: "أوضاع البث",
-        navHowto: "كيف يعمل",
         navSecurity: "الأمان",
         navFaq: "الأسئلة الشائعة",
-        heroBadge: "مجاني • مفتوح المصدر • بدون إنترنت • بدون IP",
+        heroBadge: "امسح QR • بدون تطبيق للهاتف • أندرويد وآيفون • بدون إنترنت",
         heroTitle1: "صوتك. في كل مكان.",
-        heroTitle2: "بث صوت لاسلكي فوري لكل الأنظمة",
-        heroSub: "حوّل هاتف الأندرويد إلى سماعة لاسلكية أو مايكروفون للكمبيوتر عبر شبكة الواي فاي المحلية باكتشاف تلقائي كامل وتشفير طرف-لطرف — متوفر لويندوز، ماك، كل توزيعات لينكس، وأندرويد.",
-        heroDownloadBtn: "تحميل WaveLink الآن",
+        heroTitle2: "امسح رمز QR واسمع الصوت على أي هاتف فوراً",
+        heroSub: "ثبّت WaveLink على كمبيوترك (ويندوز أو ماك أو لينكس) وامسح رمز الـ QR بكاميرا أي هاتف أندرويد أو آيفون — يشتغل صوت الكمبيوتر مباشرة في متصفح الهاتف عبر الواي فاي بدون تحميل أي تطبيق على الموبايل.",
+        heroDownloadBtn: "تحميل WaveLink للكمبيوتر",
         heroAllReleases: "جميع الإصدارات على GitHub",
-        dlTitle: "حمّل WaveLink لنظامك",
-        dlSub: "ثبّت نسخة الكمبيوتر على جهازك ونسخة الأندرويد على موبايلك — مبنية لكل نظام مع التحقق ببصمة SHA-256.",
-        androidDesc: "استقبل صوت الكمبيوتر بسماعة الهاتف أو استخدم مايكروفون الموبايل كمايكروفون للكمبيوتر باكتشاف تلقائي كامل.",
-        btnAndroidApk: "تحميل Android APK",
-        qrHint: "امسح الكود بكاميرا موبايلك لتحميل الـ APK مباشرة بدون كابل.",
-        windowsDesc: "التقاط مباشر لصوت النظام عبر Windows WASAPI Loopback بدون تعريفات إضافية، مع دعم المايكروفون والـ System Tray.",
+        spotTitle: "📱 بدون تطبيق على الهاتف:",
+        spotDesc: "يعمل فوراً داخل Safari (آيفون/آيباد) و Chrome (أندرويد). ويتوفر أيضاً تطبيق Android Pro اختياري لمايكروفون الموبايل والتشغيل والشاشة مغلقة.",
+        dlTitle: "حمّل WaveLink على كمبيوترك",
+        dlSub: "ثبّت نسخة الكمبيوتر وافتحها وامسح الـ QR بأي هاتف أندرويد أو آيفون — نسخ أصلية لكل الأنظمة مع التحقق ببصمة SHA-256.",
+        windowsDesc: "وضع البث المباشر بـ QR مدمج + التقاط مباشر لصوت النظام عبر Windows WASAPI Loopback بدون تعريفات إضافية.",
         btnWinExe: "مثبّت ويندوز (.exe)",
         btnWinMsi: "حزمة ويندوز (.msi)",
-        macDesc: "نسخ أصلية لأجهزة Mac Apple Silicon (M1–M4) و Intel مع CoreAudio ومكتبة Opus مدمجة بالكامل.",
+        macDesc: "وضع البث المباشر بـ QR مدمج + نسخ أصلية لأجهزة Mac Apple Silicon (M1–M4) و Intel مع CoreAudio و libopus مدمجة.",
         btnMacArm: "Apple Silicon (M1–M4)",
         btnMacIntel: "Mac Intel (x64)",
         linuxTitle: "كل توزيعات لينكس",
-        linuxDesc: "دعم أصلي لـ PipeWire (مع مايكروفون افتراضي تلقائي) وبديل تلقائي لـ ALSA/PulseAudio على كل التوزيعات.",
+        linuxDesc: "وضع البث المباشر بـ QR مدمج + دعم أصلي لـ PipeWire (مع مايكروفون افتراضي) وبديل تلقائي لكل التوزيعات.",
         btnLinuxAppImage: "نسخة شاملة لكل التوزيعات (.AppImage)",
         btnLinuxTar: "أرشيف محمول + سكربت تثبيت (.tar.gz)",
+        androidOptTag: "تطبيق إضافي اختياري",
+        androidTitle: "تطبيق Android Pro",
+        androidDesc: "اختياري للمميزات الإضافية: يضيف مايكروفون الموبايل للكمبيوتر، البث ثنائي الاتجاه، والتشغيل في الخلفية والشاشة مغلقة.",
+        btnAndroidApk: "تحميل تطبيق Android APK (اختياري)",
+        qrHint: "تريد التطبيق الاختياري لأندرويد؟ امسح الكود للتحميل مباشرة.",
         linuxOneLinerTitle: "تثبيت سريع بسطر واحد على أي توزيعة لينكس (بدون sudo):",
         copyCmd: "نسخ الأمر",
         copied: "تم النسخ ✓",
-        modesTitle: "5 أوضاع بث صوتي حقيقية",
-        modesSub: "بجودة Opus من 32 إلى 256 kbps ومعدل عينة حتى 48 kHz ومخزن مؤقت متكيّف ضد التقطيع.",
-        m1t: "صوت الكمبيوتر ← أندرويد",
-        m1d: "استخدم هاتفك وسماعاتك المتصلة به كسماعة لاسلكية فورية للكمبيوتر أثناء المشاهدة أو اللعب.",
-        m2t: "مايكروفون أندرويد ← الكمبيوتر",
-        m2d: "حوّل هاتفك إلى مايكروفون لاسلكي احترافي يظهر داخل Discord و OBS والمتصفح (بمايكروفون PipeWire افتراضي على لينكس).",
-        m3t: "بث ثنائي الاتجاه (Full Duplex)",
-        m3d: "اسمع الكمبيوتر وتكلم من مايكروفون الموبايل في نفس اللحظة مع تحكم مستقل في الصوت والكتم وحماية من الصدى.",
-        m4t: "مايكروفون الكمبيوتر ← أندرويد",
-        m4d: "انقل صوت المايكروفون المتصل بالكمبيوتر مباشرة إلى هاتفك بجودة عالية وتأخير منخفض.",
-        m5t: "صوت تطبيقات أندرويد ← الكمبيوتر",
-        m5d: "شارك صوت تطبيقات أندرويد المسموح بالتقاطها إلى سماعات الكمبيوتر عبر AudioPlaybackCapture مع احترام سياسات DRM.",
+        howTitle: "اسمع الكمبيوتر على هاتفك في 10 ثوانٍ",
+        howSub: "لا حاجة لتثبيت تطبيق على الهاتف، ولا حسابات، ولا كتابة عنوان IP.",
+        s1t: "افتح WaveLink على الكمبيوتر",
+        s1d: "ثبّت وشغّل WaveLink Desktop على ويندوز أو ماك أو لينكس — يظهر رمز QR جاهز فوراً في الصفحة الرئيسية.",
+        s2t: "امسح الـ QR بأي هاتف",
+        s2d: "وجّه كاميرا هاتفك (أندرويد أو آيفون) نحو الـ QR على نفس الواي فاي لتفتح صفحة التشغيل فوراً في المتصفح.",
+        s3t: "اضغط تشغيل واستمتع",
+        s3d: "اضغط زر التشغيل على الهاتف لتسمع صوت الكمبيوتر لحظياً مع تحكم في الصوت وجودة التأخير.",
+        modesTitle: "وضع QR الفوري + أوضاع البث الاحترافية",
+        modesSub: "ابدأ فوراً من متصفح أي هاتف بدون تثبيت، أو أضف تطبيق Android Pro للبث ثنائي الاتجاه والمايكروفون الافتراضي.",
+        m1t: "وضع QR الفوري (أندرويد وآيفون)",
+        m1d: "انقل صوت نظام الكمبيوتر أو المايكروفون مباشرة لمتصفح أي هاتف عبر الواي فاي بدون تثبيت أي تطبيق.",
+        m2t: "مايكروفون أندرويد ← الكمبيوتر (Pro)",
+        m2d: "استخدم مايكروفون هاتفك داخل Discord و OBS والمتصفح عبر مايكروفون PipeWire افتراضي على لينكس.",
+        m3t: "بث ثنائي الاتجاه (Pro)",
+        m3d: "اسمع الكمبيوتر وتكلم من مايكروفون الموبايل في نفس اللحظة مع تحكم مستقل وحماية من الصدى.",
+        m4t: "مايكروفون الكمبيوتر ← الهاتف",
+        m4d: "بدّل المصدر لمايكروفون الكمبيوتر بضغطة واحدة لتسمعه مباشرة على الهاتف المتصل.",
+        m5t: "صوت تطبيقات أندرويد ← الكمبيوتر (Pro)",
+        m5d: "شارك صوت تطبيقات أندرويد المسموح بها إلى سماعات الكمبيوتر مع احترام سياسات DRM.",
         m6t: "تشخيص حقيقي لحظي",
-        m6d: "شاهد زمن الاستجابة الفعلي (Latency)، التذبذب (Jitter)، نسبة فقدان الحزم، ومعدل البت المقاس لحظة بلحظة.",
-        howTitle: "ابدأ في 30 ثانية بدون إعدادات معقدة",
-        howSub: "لا حاجة لحسابات سحابية أو كتابة عنوان IP يدويًا.",
-        s1t: "ثبّت WaveLink",
-        s1d: "ثبّت نسخة الديسكتوب على كمبيوترك (ويندوز / ماك / لينكس) وملف الـ APK على هاتفك الأندرويد.",
-        s2t: "نفس شبكة الواي فاي",
-        s2d: "افتح التطبيق على الجهازين — سيظهر الكمبيوتر تلقائيًا عبر mDNS مع نظام اكتشاف UDP احتياطي.",
-        s3t: "اقترن برمز 6 أرقام وابدأ البث",
-        s3d: "أكّد رمز الإقران لمرة واحدة فقط لتوثيق الجهاز، وبعدها يتصل فورًا بضغطة واحدة وبأمان كامل.",
-        secTitle: "أمان حقيقي وتشفير كامل داخل شبكتك",
-        secSub: "صوتك لا يغادر شبكتك المحلية أبدًا — صفر خوادم خارجية وصفر تتبّع.",
-        sec1: "تبادل مفاتيح مؤقت لكل جلسة وتوقيع هوية الجهاز لمنع هجمات الوسيط (MITM) وتنبيهك فورًا لو تغيّرت هوية أي جهاز.",
-        sec2: "تشفير وتوثيق كامل لكل حزمة تحكم TCP ولكل حزمة صوت UDP مع حماية ضد إعادة التشغيل (Anti-Replay).",
-        sec3t: "إدارة الأجهزة الموثوقة",
-        sec3: "تقدر تعيد تسمية الأجهزة، توقف الاتصال التلقائي، أو تسحب صلاحية أي جهاز (Revoke) في أي لحظة.",
+        m6d: "شاهد زمن الاستجابة الفعلي (RTT)، حجم المخزن المؤقت، ومعدل العينة الحقيقي دون أي أرقام وهمية.",
+        secTitle: "خصوصية وأمان كامل داخل شبكتك المحلية",
+        secSub: "صوتك لا يغادر شبكة الواي فاي أبداً — صفر خوادم خارجية وصفر تتبّع.",
+        sec1t: "رمز QR مشفّر 128-بت + كود 6 أرقام",
+        sec1: "كل رابط QR يحتوي رمز وصول عشوائي آمن مع حماية ضد التخمين وتجديد فوري للرمز وفصل أي متصل بضغطة واحدة.",
+        sec2: "لتطبيق Android Pro، يفرض بروتوكول WLKP/1 تبادل مفاتيح X25519 وتوقيع Ed25519 وتشفير ChaCha20-Poly1305 AEAD.",
+        sec3t: "تحكم كامل من الكمبيوتر",
+        sec3: "شاهد كل الهواتف المتصلة لحظياً، أوقف البث مؤقتاً، افصل أي جهاز، أو عطّل وضع QR بضغطة واحدة.",
         faqTitle: "الأسئلة الشائعة",
+        f0q: "هل أحتاج تثبيت تطبيق على هاتف الأندرويد أو الآيفون؟",
+        f0a: "لا! يكفي تثبيت WaveLink على الكمبيوتر ومسح رمز الـ QR بكاميرا هاتفك (أندرويد أو آيفون) ليفتح الصوت فوراً في Chrome أو Safari.",
         f1q: "هل يحتاج WaveLink اتصالًا بالإنترنت؟",
-        f1a: "لا إطلاقًا. يعمل البرنامج بنسبة 100% عبر الشبكة المحلية (Wi-Fi أو Ethernet مع Wi-Fi على نفس الراوتر) ولا يتصل بأي خادم سحابي.",
-        f2q: "لماذا يطلب أندرويد السماح بتثبيت تطبيقات من مصدر خارجي؟",
-        f2a: "لأن ملف الـ APK محمّل مباشرة من GitHub Releases وليس من Google Play. فعّل «السماح من هذا المصدر» ثم اضغط تثبيت.",
+        f1a: "لا إطلاقًا. يعمل البرنامج بنسبة 100% عبر الشبكة المحلية (بما في ذلك توليد رمز الـ QR) ولا يتصل بأي خادم سحابي.",
         f5q: "ماذا عن تحذير SmartScreen على ويندوز أو Gatekeeper على ماك؟",
-        f5a: "النسخ المجتمعية مفتوحة المصدر غير موقّعة بشهادة مدفوعة بعد. على ويندوز اضغط More info ← Run anyway، وعلى ماك افتح إعدادات الخصوصية والأمان ← Open Anyway.",
+        f5a: "النسخ المجتمعية مفتوحة المصدر غير موقّعة بشهادة مدفوعة. على ويندوز اضغط More info ← Run anyway، وعلى ماك افتح إعدادات الخصوصية والأمان ← Open Anyway.",
         f3q: "كيف ألتقط صوت النظام على macOS؟",
-        f3a: "على ويندوز (WASAPI) ولينكس (PipeWire) يعمل التقاط صوت النظام مباشرة بدون إضافات. على macOS ثبّت أداة Loopback مجانية مثل BlackHole 2ch واخترها من Audio Devices.",
-        f4q: "الجهاز لم يظهر تلقائيًا في القائمة — ماذا أفعل؟",
-        f4a: "تأكد أن الهاتف والكمبيوتر على نفس الشبكة (وليس شبكة ضيوف معزولة AP Isolation)، واسمح بالوصول للشبكة المحلية (LAN) لو كنت تشغّل VPN.",
+        f3a: "على ويندوز (WASAPI) ولينكس (PipeWire) يعمل التقاط صوت النظام مباشرة. على macOS ثبّت أداة Loopback مجانية مثل BlackHole 2ch واخترها من Audio Devices.",
+        f4q: "الهاتف لم يفتح رابط الـ QR — ماذا أفعل؟",
+        f4a: "تأكد أن الهاتف والكمبيوتر على نفس شبكة الواي فاي (وليس شبكة ضيوف معزولة)، واسمح بمنفذ TCP 48210 في جدار الحماية لو طُلب منك، واختر واجهة الشبكة الصحيحة من لوحة WaveLink.",
         footerSlogan: "صوتك. في كل مكان.",
         releasesLink: "الإصدارات",
         docsLink: "دليل التثبيت",
         secLink: "الأمان",
         helpLink: "حل المشاكل",
         recBadge: "موصى به لجهازك",
-        ctaAndroid: "تحميل WaveLink لأندرويد (APK)",
+        ctaMobile: "بدون تطبيق للهاتف — حمّل نسخة الكمبيوتر",
         ctaWindows: "تحميل WaveLink لويندوز (.exe)",
         ctaMac: "تحميل WaveLink لماك (.dmg)",
         ctaLinux: "تحميل WaveLink للينكس (.AppImage)"
@@ -760,7 +792,7 @@
 
     function detectOS() {
       const ua = navigator.userAgent || "";
-      if (/Android/i.test(ua)) return "android";
+      if (/iPhone|iPad|iPod|Android/i.test(ua)) return "mobile";
       if (/Win/i.test(ua)) return "windows";
       if (/Mac/i.test(ua)) return "macos";
       if (/Linux|X11/i.test(ua)) return "linux";
@@ -790,7 +822,7 @@
     function highlightRecommendedOS() {
       document.querySelectorAll(".rec-ribbon").forEach((r) => r.remove());
       document.querySelectorAll(".os-card").forEach((c) => c.classList.remove("recommended"));
-      const card = document.getElementById("card-" + detectedOS);
+      const card = detectedOS !== "mobile" ? document.getElementById("card-" + detectedOS) : null;
       const dict = I18N[currentLang];
       if (card) {
         card.classList.add("recommended");
@@ -803,7 +835,7 @@
       const cta = document.getElementById("smart-cta");
       const label = document.getElementById("smart-cta-label");
       const map = {
-        android: { text: dict.ctaAndroid, url: releaseAssets.android || "#card-android" },
+        mobile: { text: dict.ctaMobile, url: "#downloads" },
         windows: { text: dict.ctaWindows, url: releaseAssets.winExe || "#card-windows" },
         macos: { text: dict.ctaMac, url: releaseAssets.macArm || releaseAssets.macX64 || "#card-macos" },
         linux: { text: dict.ctaLinux, url: releaseAssets.linuxAppImage || releaseAssets.linuxTar || "#card-linux" },
@@ -844,7 +876,7 @@
         const winMsi = find(/\.msi$/i);
         const macArm = find(/aarch64.*\.dmg$/i) || find(/arm64.*\.dmg$/i);
         const macX64 = find(/x64.*\.dmg$/i) || find(/x86_64.*\.dmg$/i);
-        const appImage = find(/\.AppImage$/i);
+        const appImage = find(/^WaveLink.*\.AppImage$/i) || find(/\.AppImage$/i);
         const deb = find(/\.deb$/i);
         const rpm = find(/\.rpm$/i);
         const tar = find(/linux.*\.tar\.gz$/i);

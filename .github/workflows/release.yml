@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to build & publish (e.g. v0.1.0)"
+        description: "Release tag to build & publish (e.g. v0.2.0)"
         required: true
-        default: "v0.1.0"
+        default: "v0.2.0"
 
 permissions:
   contents: write
@@ -60,7 +60,7 @@ jobs:
       - name: Create portable Linux tar.gz archive
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$TAG" != v* ]]; then TAG="${{ github.event.inputs.tag || 'v0.1.0' }}"; fi
+          if [[ "$TAG" != v* ]]; then TAG="${{ github.event.inputs.tag || 'v0.2.0' }}"; fi
           mkdir -p dist-artifacts/wavelink-linux-x86_64/icons
           cp target/release/wavelink-desktop dist-artifacts/wavelink-linux-x86_64/wavelink
           chmod 755 dist-artifacts/wavelink-linux-x86_64/wavelink
@@ -101,7 +101,7 @@ jobs:
           chmod +x dist-artifacts/wavelink-linux-x86_64/install.sh
           tar -C dist-artifacts -czf "dist-artifacts/WaveLink-${TAG}-linux-x86_64.tar.gz" wavelink-linux-x86_64
           rm -rf dist-artifacts/wavelink-linux-x86_64
-          find target/release/bundle -type f \( -name "*.deb" -o -name "*.rpm" -o -name "*.AppImage" \) -exec cp {} dist-artifacts/ \;
+          find target/release/bundle -type f \( -iname "wavelink*.deb" -o -iname "wavelink*.rpm" -o -iname "wavelink*.AppImage" \) -exec cp {} dist-artifacts/ \;
           ls -lh dist-artifacts/
 
       - uses: actions/upload-artifact@v4
@@ -246,7 +246,7 @@ jobs:
       - name: Stage Android APK
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$TAG" != v* ]]; then TAG="${{ github.event.inputs.tag || 'v0.1.0' }}"; fi
+          if [[ "$TAG" != v* ]]; then TAG="${{ github.event.inputs.tag || 'v0.2.0' }}"; fi
           mkdir -p dist-artifacts
           cp android/app/build/outputs/apk/debug/app-debug.apk "dist-artifacts/WaveLink-${TAG}-android.apk"
           ls -lh dist-artifacts/
@@ -279,11 +279,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$TAG" != v* ]]; then TAG="${{ github.event.inputs.tag || 'v0.1.0' }}"; fi
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" all-artifacts/* --clobber
+          if [[ "$TAG" != v* ]]; then TAG="${{ github.event.inputs.tag || 'v0.2.0' }}"; fi
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" all-artifacts/* --clobber -R "$GITHUB_REPOSITORY"
           else
             gh release create "$TAG" all-artifacts/* \
-              --title "WaveLink ${TAG} — Your Sound. Everywhere." \
-              --notes "Cross-platform release of WaveLink for Android 10+, Windows 10/11 (EXE/MSI), macOS (Apple Silicon & Intel DMG), and Linux (AppImage, DEB, RPM, portable tar.gz)."
+              -R "$GITHUB_REPOSITORY" \
+              --title "WaveLink ${TAG} — Instant QR Phone Audio (No App Needed)" \
+              --notes "Cross-platform release of WaveLink with Instant QR Phone Audio (works directly in Android & iPhone browsers with zero phone app installation), plus installers for Windows 10/11 (EXE/MSI), macOS (Apple Silicon & Intel DMG), all Linux distributions (AppImage, DEB, RPM, portable tar.gz), and optional Android Pro APK."
           fi

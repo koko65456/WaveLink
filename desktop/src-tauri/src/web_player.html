@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>WaveLink — Instant Phone Audio</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    :root {
+      --bg: #09090f;
+      --card: #141421;
+      --card-2: #1b1b2c;
+      --border: #28283e;
+      --text: #f4f4fa;
+      --muted: #9898b2;
+      --accent: #7c3aed;
+      --accent-2: #a78bfa;
+      --accent-glow: rgba(124, 58, 237, 0.35);
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --err: #f43f5e;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: radial-gradient(circle at 50% 0%, rgba(124, 58, 237, 0.16), transparent 55%), var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    }
+    .shell {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #6d28d9, #a78bfa);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 20px var(--accent-glow);
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .brand small {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .lang-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+    }
+    .host-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .host-name {
+      font-weight: 700;
+      font-size: 1rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .host-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .pill.live {
+      color: var(--ok);
+      border-color: rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .pill.warn {
+      color: var(--warn);
+      border-color: rgba(245, 158, 11, 0.35);
+      background: rgba(245, 158, 11, 0.12);
+    }
+    .pill.err {
+      color: var(--err);
+      border-color: rgba(244, 63, 94, 0.35);
+      background: rgba(244, 63, 94, 0.12);
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .pill.live .dot { animation: pulse 1.4s infinite; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+
+    /* Big Center Play Button */
+    .play-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 0 12px;
+      gap: 16px;
+    }
+    .play-btn {
+      position: relative;
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(145deg, #7c3aed, #5b21b6);
+      color: #fff;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 14px 40px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .play-btn:active { transform: scale(0.95); }
+    .play-btn.active {
+      background: linear-gradient(145deg, #10b981, #059669);
+      box-shadow: 0 14px 40px rgba(16, 185, 129, 0.35), 0 0 0 10px rgba(16, 185, 129, 0.1);
+    }
+    .play-btn svg { width: 48px; height: 48px; }
+    .play-caption {
+      font-size: 0.96rem;
+      font-weight: 700;
+      text-align: center;
+    }
+    .play-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: -10px;
+    }
+
+    /* Real-time level bar */
+    .viz-wrap {
+      width: 100%;
+      height: 34px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 8px;
+    }
+    .viz-bar {
+      width: 6px;
+      min-height: 4px;
+      height: 4px;
+      border-radius: 4px;
+      background: linear-gradient(to top, #7c3aed, #c4b5fd);
+      transition: height 60ms linear;
+    }
+
+    /* Controls */
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 4px;
+    }
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .icon-btn.muted { color: var(--err); border-color: rgba(244, 63, 94, 0.4); }
+    .slider-wrap { flex: 1; }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    /* Latency Presets */
+    .label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 10px;
+    }
+    .seg {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .seg button {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 10px 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .seg button small {
+      display: block;
+      font-weight: 500;
+      font-size: 0.68rem;
+      margin-top: 2px;
+      opacity: 0.8;
+    }
+    .seg button.active {
+      background: rgba(124, 58, 237, 0.2);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    /* Live Metrics */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .metric {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 11px 12px;
+    }
+    .metric span {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    .metric strong {
+      display: block;
+      margin-top: 3px;
+      font-size: 0.98rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    /* Unlock Form */
+    .unlock-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: center;
+    }
+    .code-input {
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: 0.35em;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      outline: none;
+    }
+    .code-input:focus { border-color: var(--accent); }
+    .primary-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #7c3aed, #6d28d9);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .err-banner {
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.38);
+      color: #fda4af;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      text-align: center;
+      display: none;
+    }
+    .tip {
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.5;
+      padding: 0 6px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round">
+            <path d="M4 12v0M8 8v8M12 4v16M16 8v8M20 12v0" />
+          </svg>
+        </div>
+        <div>
+          <h1>WaveLink</h1>
+          <small data-i18n="subtitle">Instant LAN Audio • No App Needed</small>
+        </div>
+      </div>
+      <button id="lang-btn" class="lang-btn" type="button">العربية</button>
+    </header>
+
+    <div id="err-banner" class="err-banner"></div>
+
+    <!-- Access Code Card (shown only when opened without QR token) -->
+    <section id="unlock-card" class="card unlock-box hidden">
+      <div style="font-size:1.05rem;font-weight:800" data-i18n="unlockTitle">Enter 6-Digit Access Code</div>
+      <div style="font-size:0.82rem;color:var(--muted)" data-i18n="unlockDesc">
+        Scan the QR code on WaveLink Desktop, or enter the 6-digit code shown next to it.
+      </div>
+      <input id="code-input" class="code-input" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" />
+      <button id="unlock-btn" class="primary-btn" type="button" data-i18n="unlockBtn">Connect to Computer</button>
+    </section>
+
+    <!-- Main Player Card -->
+    <div id="player-root" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <section class="card">
+        <div class="host-row">
+          <div style="min-width:0">
+            <div id="host-name" class="host-name">WaveLink Desktop</div>
+            <div id="host-sub" class="host-sub" data-i18n="sourceSystem">System Audio</div>
+          </div>
+          <div id="status-pill" class="pill"><span class="dot"></span><span id="status-text">Ready</span></div>
+        </div>
+
+        <div class="play-stage">
+          <button id="play-btn" class="play-btn" type="button" aria-label="Play / Stop">
+            <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z" />
+            </svg>
+            <svg id="icon-stop" class="hidden" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="6" width="12" height="12" rx="2.5" />
+            </svg>
+          </button>
+          <div id="play-caption" class="play-caption" data-i18n="tapToListen">Tap to Listen</div>
+          <div id="play-hint" class="play-hint" data-i18n="tapHint">Audio streams directly over your local Wi-Fi</div>
+          <div id="viz" class="viz-wrap" aria-hidden="true"></div>
+        </div>
+
+        <div class="ctrl-row">
+          <button id="mute-btn" class="icon-btn" type="button" title="Mute">
+            <svg id="icon-vol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="icon-muted" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+          <div class="slider-wrap">
+            <div class="slider-head">
+              <span data-i18n="volume">Phone Volume</span>
+              <strong id="vol-label" style="font-family:monospace">100%</strong>
+            </div>
+            <input id="vol-slider" type="range" min="0" max="200" step="2" value="100" />
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="label" data-i18n="latencyTitle">Buffer & Latency Mode</div>
+        <div class="seg" id="preset-seg">
+          <button type="button" data-preset="low">
+            <span data-i18n="presetLow">Low</span>
+            <small>~45 ms</small>
+          </button>
+          <button type="button" data-preset="balanced" class="active">
+            <span data-i18n="presetBalanced">Balanced</span>
+            <small>~80 ms</small>
+          </button>
+          <button type="button" data-preset="stable">
+            <span data-i18n="presetStable">Stable</span>
+            <small>~150 ms</small>
+          </button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="label" data-i18n="liveStats">Live Connection Diagnostics</div>
+        <div class="metrics">
+          <div class="metric">
+            <span data-i18n="metricRtt">Network RTT</span>
+            <strong id="m-rtt">—</strong>
+          </div>
+          <div class="metric">
+            <span data-i18n="metricBuf">Audio Buffer</span>
+            <strong id="m-buf">—</strong>
+          </div>
+          <div class="metric">
+            <span data-i18n="metricFmt">Audio Format</span>
+            <strong id="m-fmt">—</strong>
+          </div>
+          <div class="metric">
+            <span data-i18n="metricUnderruns">Underruns / Gaps</span>
+            <strong id="m-underruns">0</strong>
+          </div>
+        </div>
+      </section>
+
+      <div class="tip" data-i18n="mobileTip">
+        Tip: On iPhone, make sure the physical silent switch is off. Keep this tab open for uninterrupted LAN audio.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const I18N = {
+      en: {
+        subtitle: "Instant LAN Audio • No App Needed",
+        unlockTitle: "Enter 6-Digit Access Code",
+        unlockDesc: "Scan the QR code on WaveLink Desktop, or enter the 6-digit code shown next to it.",
+        unlockBtn: "Connect to Computer",
+        sourceSystem: "Computer System Audio",
+        sourceMic: "Computer Microphone",
+        tapToListen: "Tap to Listen",
+        listening: "Streaming Live — Tap to Stop",
+        pausedByHost: "Paused on Computer",
+        connecting: "Connecting...",
+        reconnecting: "Reconnecting...",
+        ready: "Ready",
+        live: "Live",
+        disconnected: "Disconnected",
+        tapHint: "Audio streams directly over your local Wi-Fi",
+        volume: "Phone Volume",
+        latencyTitle: "Buffer & Latency Mode",
+        presetLow: "Low",
+        presetBalanced: "Balanced",
+        presetStable: "Stable",
+        liveStats: "Live Connection Diagnostics",
+        metricRtt: "Network RTT",
+        metricBuf: "Audio Buffer",
+        metricFmt: "Audio Format",
+        metricUnderruns: "Underruns / Gaps",
+        mobileTip: "Tip: On iPhone, make sure the silent switch is off. Keep this tab open for uninterrupted LAN audio.",
+        errUnauthorized: "QR link expired or access was revoked on the computer. Scan the new QR code.",
+        errCode: "Invalid 6-digit access code.",
+        errNetwork: "Connection lost — retrying on local Wi-Fi..."
+      },
+      ar: {
+        subtitle: "صوت مباشر على الشبكة • بدون تطبيق",
+        unlockTitle: "أدخل رمز الدخول المكوّن من 6 أرقام",
+        unlockDesc: "امسح رمز QR من برنامج WaveLink على الكمبيوتر، أو اكتب الرمز الظاهر بجانبه.",
+        unlockBtn: "اتصال بالكمبيوتر",
+        sourceSystem: "صوت نظام الكمبيوتر",
+        sourceMic: "ميكروفون الكمبيوتر",
+        tapToListen: "اضغط للاستماع",
+        listening: "البث مباشر — اضغط للإيقاف",
+        pausedByHost: "متوقف مؤقتاً من الكمبيوتر",
+        connecting: "جارٍ الاتصال...",
+        reconnecting: "جارٍ إعادة الاتصال...",
+        ready: "جاهز",
+        live: "مباشر",
+        disconnected: "غير متصل",
+        tapHint: "الصوت يوصلك مباشرة عبر شبكة الواي فاي المحلية",
+        volume: "مستوى الصوت على الهاتف",
+        latencyTitle: "وضع الاستقرار والتأخير",
+        presetLow: "منخفض",
+        presetBalanced: "متوازن",
+        presetStable: "مستقر",
+        liveStats: "بيانات الاتصال الحية",
+        metricRtt: "استجابة الشبكة",
+        metricBuf: "مخزن الصوت",
+        metricFmt: "جودة الصوت",
+        metricUnderruns: "التقطعات",
+        mobileTip: "ملاحظة: في الآيفون تأكد أن زر الصامت الجانبي مغلق، واترك الصفحة مفتوحة لاستمرار الصوت.",
+        errUnauthorized: "انتهت صلاحية رابط QR أو تم تجديده على الكمبيوتر. امسح الرمز الجديد.",
+        errCode: "رمز الدخول غير صحيح.",
+        errNetwork: "انقطع الاتصال — جارٍ إعادة المحاولة على الشبكة المحلية..."
+      }
+    };
+
+    const PRESETS = {
+      low: { targetSec: 0.045, maxDriftSec: 0.11 },
+      balanced: { targetSec: 0.080, maxDriftSec: 0.18 },
+      stable: { targetSec: 0.150, maxDriftSec: 0.32 }
+    };
+
+    let lang = localStorage.getItem("wl-web-lang") || "en";
+    let token = "";
+    let ws = null;
+    let listening = false;
+    let hostPaused = false;
+    let muted = false;
+    let volume = 1.0;
+    let presetKey = localStorage.getItem("wl-web-preset") || "balanced";
+    if (!PRESETS[presetKey]) presetKey = "balanced";
+
+    let audioCtx = null;
+    let gainNode = null;
+    let analyser = null;
+    let nextPlayTime = 0;
+    let startedPlayback = false;
+    let lastSeq = null;
+    let underruns = 0;
+    let lastSampleRate = 0;
+    let lastChannels = 0;
+    let pingTimer = null;
+    let reconnectTimer = null;
+    let wakeLock = null;
+    let authRejected = false;
+
+    // Build 18 real visualizer bars
+    const vizEl = document.getElementById("viz");
+    const vizBars = [];
+    for (let i = 0; i < 18; i++) {
+      const b = document.createElement("div");
+      b.className = "viz-bar";
+      vizEl.appendChild(b);
+      vizBars.push(b);
+    }
+
+    function t(k) { return (I18N[lang] && I18N[lang][k]) || I18N.en[k] || k; }
+
+    function applyLang(next) {
+      lang = next === "ar" ? "ar" : "en";
+      localStorage.setItem("wl-web-lang", lang);
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      document.getElementById("lang-btn").textContent = lang === "en" ? "العربية" : "English";
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        el.textContent = t(el.getAttribute("data-i18n"));
+      });
+      refreshStatusUi();
+    }
+
+    function showError(msg) {
+      const el = document.getElementById("err-banner");
+      if (!msg) { el.style.display = "none"; return; }
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+
+    function setPill(kind, label) {
+      const pill = document.getElementById("status-pill");
+      pill.className = "pill" + (kind ? " " + kind : "");
+      document.getElementById("status-text").textContent = label;
+    }
+
+    function refreshStatusUi() {
+      const playBtn = document.getElementById("play-btn");
+      const iconPlay = document.getElementById("icon-play");
+      const iconStop = document.getElementById("icon-stop");
+      const caption = document.getElementById("play-caption");
+
+      if (listening) {
+        playBtn.classList.add("active");
+        iconPlay.classList.add("hidden");
+        iconStop.classList.remove("hidden");
+        if (hostPaused) {
+          caption.textContent = t("pausedByHost");
+          setPill("warn", t("pausedByHost"));
+        } else {
+          caption.textContent = t("listening");
+          setPill("live", t("live"));
+        }
+      } else {
+        playBtn.classList.remove("active");
+        iconPlay.classList.remove("hidden");
+        iconStop.classList.add("hidden");
+        caption.textContent = t("tapToListen");
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          setPill("", t("ready"));
+        } else if (authRejected) {
+          setPill("err", t("disconnected"));
+        } else {
+          setPill("warn", t("connecting"));
+        }
+      }
+    }
+
+    function ensureAudioContext() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx) {
+        audioCtx = new AC({ latencyHint: "interactive" });
+        gainNode = audioCtx.createGain();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 64;
+        gainNode.gain.value = muted ? 0 : volume;
+        gainNode.connect(analyser);
+        analyser.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    async function requestWakeLock() {
+      try {
+        if ("wakeLock" in navigator && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request("screen");
+          wakeLock.addEventListener("release", () => { wakeLock = null; });
+        }
+      } catch (_) {}
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) {
+        wakeLock.release().catch(() => {});
+        wakeLock = null;
+      }
+    }
+
+    function updateMediaSession(hostName) {
+      if ("mediaSession" in navigator) {
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: "WaveLink Live Audio",
+            artist: hostName || "WaveLink Desktop",
+            album: "Your Sound. Everywhere."
+          });
+        } catch (_) {}
+      }
+    }
+
+    function handlePcmFrame(buf) {
+      if (!listening || !audioCtx || !gainNode) return;
+      if (buf.byteLength < 16) return;
+      const dv = new DataView(buf);
+      // Verify magic "WLWB"
+      if (dv.getUint8(0) !== 0x57 || dv.getUint8(1) !== 0x4C || dv.getUint8(2) !== 0x57 || dv.getUint8(3) !== 0x42) {
+        return;
+      }
+      const seq = dv.getUint32(4, true);
+      const sampleRate = dv.getUint32(8, true);
+      const channels = dv.getUint8(12);
+      const fmt = dv.getUint8(13);
+      const frames = dv.getUint16(14, true);
+      if (fmt !== 1 || channels < 1 || channels > 2 || frames === 0 || sampleRate < 8000) return;
+
+      const expectedBytes = 16 + frames * channels * 2;
+      if (buf.byteLength < expectedBytes) return;
+
+      if (lastSeq !== null && seq > lastSeq + 1) {
+        underruns += (seq - lastSeq - 1);
+      }
+      lastSeq = seq;
+
+      if (sampleRate !== lastSampleRate || channels !== lastChannels) {
+        lastSampleRate = sampleRate;
+        lastChannels = channels;
+        document.getElementById("m-fmt").textContent =
+          `${(sampleRate / 1000).toFixed(sampleRate % 1000 === 0 ? 0 : 1)} kHz • ${channels === 2 ? "Stereo" : "Mono"}`;
+      }
+
+      const audioBuf = audioCtx.createBuffer(channels, frames, sampleRate);
+      const pcm = new Int16Array(buf, 16, frames * channels);
+      if (channels === 2) {
+        const chL = audioBuf.getChannelData(0);
+        const chR = audioBuf.getChannelData(1);
+        for (let i = 0, j = 0; i < frames; i++, j += 2) {
+          chL[i] = pcm[j] / 32768;
+          chR[i] = pcm[j + 1] / 32768;
+        }
+      } else {
+        const ch0 = audioBuf.getChannelData(0);
+        for (let i = 0; i < frames; i++) {
+          ch0[i] = pcm[i] / 32768;
+        }
+      }
+
+      const preset = PRESETS[presetKey] || PRESETS.balanced;
+      const now = audioCtx.currentTime;
+      if (!startedPlayback || nextPlayTime < now + 0.008) {
+        if (startedPlayback) underruns++;
+        nextPlayTime = now + preset.targetSec;
+        startedPlayback = true;
+      } else if (nextPlayTime - now > preset.maxDriftSec) {
+        // Prevent Wi-Fi burst latency drift
+        nextPlayTime = now + preset.targetSec;
+      }
+
+      const src = audioCtx.createBufferSource();
+      src.buffer = audioBuf;
+      src.connect(gainNode);
+      src.start(nextPlayTime);
+      nextPlayTime += audioBuf.duration;
+
+      const bufMs = Math.max(0, Math.round((nextPlayTime - now) * 1000));
+      document.getElementById("m-buf").textContent = `${bufMs} ms`;
+      document.getElementById("m-underruns").textContent = String(underruns);
+    }
+
+    function connectWebSocket() {
+      if (!token) return;
+      clearTimeout(reconnectTimer);
+      if (ws) { try { ws.close(); } catch (_) {} }
+
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      const wsUrl = `${proto}//${location.host}/ws?t=${encodeURIComponent(token)}`;
+      setPill("warn", t("connecting"));
+
+      ws = new WebSocket(wsUrl);
+      ws.binaryType = "arraybuffer";
+
+      ws.onopen = () => {
+        authRejected = false;
+        showError("");
+        refreshStatusUi();
+        if (listening) {
+          ws.send(JSON.stringify({ type: "start" }));
+        }
+        clearInterval(pingTimer);
+        pingTimer = setInterval(() => {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: "ping", t: Date.now() }));
+          }
+        }, 2000);
+        ws.send(JSON.stringify({ type: "ping", t: Date.now() }));
+      };
+
+      ws.onmessage = (ev) => {
+        if (ev.data instanceof ArrayBuffer) {
+          handlePcmFrame(ev.data);
+          return;
+        }
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === "hello") {
+            document.getElementById("host-name").textContent = msg.device_name || "WaveLink Desktop";
+            document.getElementById("host-sub").textContent =
+              msg.source === "desktop_mic" ? t("sourceMic") : t("sourceSystem");
+            hostPaused = Boolean(msg.paused);
+            updateMediaSession(msg.device_name);
+            refreshStatusUi();
+          } else if (msg.type === "pong") {
+            if (typeof msg.t === "number") {
+              const rtt = Math.max(1, Date.now() - msg.t);
+              document.getElementById("m-rtt").textContent = `${rtt} ms`;
+            }
+            if (typeof msg.paused === "boolean") hostPaused = msg.paused;
+            if (msg.source) {
+              document.getElementById("host-sub").textContent =
+                msg.source === "desktop_mic" ? t("sourceMic") : t("sourceSystem");
+            }
+            refreshStatusUi();
+          } else if (msg.type === "revoked") {
+            authRejected = true;
+            stopListening(false);
+            showError(t("errUnauthorized"));
+            showUnlockView();
+          }
+        } catch (_) {}
+      };
+
+      ws.onclose = (ev) => {
+        clearInterval(pingTimer);
+        if (ev.code === 4001 || ev.code === 4003) {
+          authRejected = true;
+          stopListening(false);
+          showError(t("errUnauthorized"));
+          showUnlockView();
+          return;
+        }
+        if (!authRejected) {
+          setPill("warn", t("reconnecting"));
+          if (listening) showError(t("errNetwork"));
+          reconnectTimer = setTimeout(connectWebSocket, 1800);
+        }
+      };
+    }
+
+    function startListening() {
+      ensureAudioContext();
+      listening = true;
+      startedPlayback = false;
+      nextPlayTime = 0;
+      lastSeq = null;
+      requestWakeLock();
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "start" }));
+      } else {
+        connectWebSocket();
+      }
+      refreshStatusUi();
+    }
+
+    function stopListening(notifyServer = true) {
+      listening = false;
+      startedPlayback = false;
+      nextPlayTime = 0;
+      releaseWakeLock();
+      if (notifyServer && ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "stop" }));
+      }
+      document.getElementById("m-buf").textContent = "—";
+      vizBars.forEach(b => b.style.height = "4px");
+      refreshStatusUi();
+    }
+
+    function showPlayerView() {
+      document.getElementById("unlock-card").classList.add("hidden");
+      document.getElementById("player-root").classList.remove("hidden");
+      connectWebSocket();
+    }
+
+    function showUnlockView() {
+      document.getElementById("player-root").classList.add("hidden");
+      document.getElementById("unlock-card").classList.remove("hidden");
+    }
+
+    // Real-time audio visualizer animation driven by Web Audio AnalyserNode
+    const freqData = new Uint8Array(32);
+    function drawViz() {
+      if (listening && analyser && !muted && !hostPaused) {
+        analyser.getByteFrequencyData(freqData);
+        for (let i = 0; i < vizBars.length; i++) {
+          const v = freqData[i % freqData.length] || 0;
+          const h = Math.max(4, Math.round((v / 255) * 30));
+          vizBars[i].style.height = `${h}px`;
+        }
+      } else {
+        for (let i = 0; i < vizBars.length; i++) {
+          vizBars[i].style.height = "4px";
+        }
+      }
+      requestAnimationFrame(drawViz);
+    }
+    requestAnimationFrame(drawViz);
+
+    // Event bindings
+    document.getElementById("lang-btn").addEventListener("click", () => {
+      applyLang(lang === "en" ? "ar" : "en");
+    });
+
+    document.getElementById("play-btn").addEventListener("click", () => {
+      if (listening) stopListening(true);
+      else startListening();
+    });
+
+    document.getElementById("mute-btn").addEventListener("click", () => {
+      muted = !muted;
+      const btn = document.getElementById("mute-btn");
+      btn.classList.toggle("muted", muted);
+      document.getElementById("icon-vol").classList.toggle("hidden", muted);
+      document.getElementById("icon-muted").classList.toggle("hidden", !muted);
+      if (gainNode && audioCtx) {
+        gainNode.gain.setTargetAtTime(muted ? 0 : volume, audioCtx.currentTime, 0.015);
+      }
+    });
+
+    document.getElementById("vol-slider").addEventListener("input", (e) => {
+      const pct = Number(e.target.value);
+      volume = pct / 100;
+      document.getElementById("vol-label").textContent = `${pct}%`;
+      if (muted && pct > 0) {
+        muted = false;
+        document.getElementById("mute-btn").classList.remove("muted");
+        document.getElementById("icon-vol").classList.remove("hidden");
+        document.getElementById("icon-muted").classList.add("hidden");
+      }
+      if (gainNode && audioCtx) {
+        gainNode.gain.setTargetAtTime(muted ? 0 : volume, audioCtx.currentTime, 0.015);
+      }
+    });
+
+    document.querySelectorAll("#preset-seg button").forEach(btn => {
+      const p = btn.getAttribute("data-preset");
+      btn.classList.toggle("active", p === presetKey);
+      btn.addEventListener("click", () => {
+        presetKey = p;
+        localStorage.setItem("wl-web-preset", presetKey);
+        document.querySelectorAll("#preset-seg button").forEach(b => {
+          b.classList.toggle("active", b.getAttribute("data-preset") === presetKey);
+        });
+        // Reset scheduling target smoothly
+        startedPlayback = false;
+      });
+    });
+
+    async function tryUnlock() {
+      const code = document.getElementById("code-input").value.replace(/\D/g, "");
+      if (code.length !== 6) { showError(t("errCode")); return; }
+      showError("");
+      try {
+        const res = await fetch("/api/unlock", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code })
+        });
+        const data = await res.json();
+        if (res.ok && data.ok && data.token) {
+          token = data.token;
+          sessionStorage.setItem("wl-web-token", token);
+          showPlayerView();
+        } else {
+          showError(data.error || t("errCode"));
+        }
+      } catch (_) {
+        showError(t("errNetwork"));
+      }
+    }
+
+    document.getElementById("unlock-btn").addEventListener("click", tryUnlock);
+    document.getElementById("code-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") tryUnlock();
+    });
+
+    // Bootstrap from QR URL `?t=...` or sessionStorage
+    applyLang(lang);
+    const params = new URLSearchParams(location.search);
+    const urlToken = params.get("t");
+    if (urlToken) {
+      token = urlToken;
+      sessionStorage.setItem("wl-web-token", token);
+      try { history.replaceState(null, "", "/"); } catch (_) {}
+      showPlayerView();
+    } else {
+      const saved = sessionStorage.getItem("wl-web-token");
+      if (saved) {
+        token = saved;
+        showPlayerView();
+      } else {
+        showUnlockView();
+      }
+    }
+  </script>
+</body>
+</html>
