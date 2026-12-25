@@ -42,17 +42,20 @@ jobs:
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Run Rust workspace unit tests
-        run: cargo test --workspace --exclude wavelink-tests
-
-      - name: Build Desktop Frontend & Tauri Bundles (AppImage, DEB, RPM)
+      - name: Build Desktop Frontend
         working-directory: desktop
-        env:
-          APPIMAGE_EXTRACT_AND_RUN: "1"
         run: |
           npm ci --no-audit --no-fund || npm install --no-audit --no-fund
           npm run build
-          npx tauri build --bundles deb,rpm,appimage
+
+      - name: Run Rust workspace unit tests
+        run: cargo test --workspace --exclude wavelink-tests
+
+      - name: Build Linux Tauri Bundles (AppImage, DEB, RPM)
+        working-directory: desktop
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: npx tauri build --bundles deb,rpm,appimage
 
       - name: Create portable Linux tar.gz archive
         run: |
@@ -133,15 +136,18 @@ jobs:
           $libDir = (Resolve-Path "opus-build\Release").Path
           echo "OPUS_STATIC_LIB_DIR=$libDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
+      - name: Build Desktop Frontend
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
       - name: Run Rust workspace tests on Windows
         run: cargo test --workspace --exclude wavelink-tests
 
       - name: Build Windows Tauri Installers (NSIS EXE & MSI)
         working-directory: desktop
-        run: |
-          npm install --no-audit --no-fund
-          npm run build
-          npx tauri build --bundles nsis,msi
+        run: npx tauri build --bundles nsis,msi
 
       - name: Collect Windows installers
         shell: pwsh
@@ -193,16 +199,19 @@ jobs:
           cmake --build opus-build --parallel
           echo "OPUS_STATIC_LIB_DIR=$(pwd)/opus-build" >> "$GITHUB_ENV"
 
+      - name: Build Desktop Frontend
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
       - name: Run Rust unit tests (native arm64)
         if: matrix.osx_arch == 'arm64'
         run: cargo test --workspace --exclude wavelink-tests
 
       - name: Build macOS DMG installer (${{ matrix.rust_target }})
         working-directory: desktop
-        run: |
-          npm install --no-audit --no-fund
-          npm run build
-          npx tauri build --target "${{ matrix.rust_target }}" --bundles dmg
+        run: npx tauri build --target "${{ matrix.rust_target }}" --bundles dmg
 
       - name: Collect macOS DMG
         run: |
