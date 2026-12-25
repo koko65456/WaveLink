@@ -4,7 +4,7 @@
 
 # WaveLink
 
-### **Your Sound. Everywhere.** • *صوتك. في كل مكان.*
+### **Your Sound. Everywhere.**
 
 Wireless local-network audio streaming connecting **Windows**, **macOS**, **All Linux Distributions**, and **Android 10+** — with zero manual IP entry, zero cloud servers, native OS audio engines, Opus compression, and end-to-end authenticated encryption.
 
@@ -19,7 +19,7 @@ Wireless local-network audio streaming connecting **Windows**, **macOS**, **All 
 
 ## 📥 Download for Every Platform
 
-👉 **[Visit the Official Bilingual Download Page (Arabic RTL & English LTR)](https://koko65456.github.io/WaveLink/)**
+👉 **[Visit the Official Download Page](https://koko65456.github.io/WaveLink/)** *(English primary, Arabic RTL supported)*
 
 | Platform | Available Packages | Native Audio Backend |
 | :--- | :--- | :--- |
