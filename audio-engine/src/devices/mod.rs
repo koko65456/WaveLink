@@ -370,6 +370,121 @@ fn extract_json_name_field(raw: &str) -> Option<String> {
     val.get("name")?.as_str().map(|s| s.to_string())
 }
 
+/// Switches PipeWire/WirePlumber's configured default audio sink by `node.name`.
+#[cfg(target_os = "linux")]
+pub fn set_pipewire_default_sink(sink_name: &str) -> Result<()> {
+    use crate::error::AudioError;
+    use pipewire as pw;
+    use pw::context::ContextRc;
+    use pw::main_loop::MainLoopRc;
+    use pw::metadata::Metadata;
+    use pw::types::ObjectType;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    pw::init();
+
+    let mainloop = MainLoopRc::new(None)
+        .map_err(|e| AudioError::PipeWire(format!("MainLoop init failed: {e}")))?;
+    let context = ContextRc::new(&mainloop, None)
+        .map_err(|e| AudioError::PipeWire(format!("PipeWire Context failed: {e}")))?;
+    let core = context
+        .connect_rc(None)
+        .map_err(|e| AudioError::PipeWire(format!("PipeWire connect failed: {e}")))?;
+    let registry = core
+        .get_registry_rc()
+        .map_err(|e| AudioError::PipeWire(format!("PipeWire registry failed: {e}")))?;
+
+    let target_json = serde_json::json!({ "name": sink_name }).to_string();
+    let meta_applied = Rc::new(RefCell::new(false));
+    let meta_proxies: Rc<RefCell<Vec<Metadata>>> = Rc::new(RefCell::new(Vec::new()));
+
+    let applied_cb = Rc::clone(&meta_applied);
+    let proxies_cb = Rc::clone(&meta_proxies);
+    let reg_cb = registry.clone();
+
+    let _reg_listener = registry
+        .add_listener_local()
+        .global(move |global| {
+            if global.type_ != ObjectType::Metadata {
+                return;
+            }
+            let Some(props) = global.props else {
+                return;
+            };
+            if props.get("metadata.name") != Some("default") {
+                return;
+            }
+            if let Ok(meta) = reg_cb.bind::<Metadata, _>(global) {
+                meta.set_property(
+                    0,
+                    "default.configured.audio.sink",
+                    Some("Spa:String:JSON"),
+                    Some(&target_json),
+                );
+                *applied_cb.borrow_mut() = true;
+                proxies_cb.borrow_mut().push(meta);
+            }
+        })
+        .register();
+
+    let pending_sync = core
+        .sync(0)
+        .map_err(|e| AudioError::PipeWire(format!("PipeWire sync failed: {e}")))?;
+    let ml_quit = mainloop.clone();
+    let sync_stage = Rc::new(RefCell::new(0u8));
+    let stage_cb = Rc::clone(&sync_stage);
+    let pending_rc = Rc::new(RefCell::new(pending_sync));
+    let pending_cb = Rc::clone(&pending_rc);
+    let core_cb = core.clone();
+
+    let _core_listener = core
+        .add_listener_local()
+        .done(move |_id, seq| {
+            if seq == *pending_cb.borrow() {
+                let mut stage = stage_cb.borrow_mut();
+                if *stage == 0 {
+                    *stage = 1;
+                    if let Ok(next_seq) = core_cb.sync(0) {
+                        *pending_cb.borrow_mut() = next_seq;
+                    } else {
+                        ml_quit.quit();
+                    }
+                } else {
+                    ml_quit.quit();
+                }
+            }
+        })
+        .register();
+
+    mainloop.run();
+
+    if *meta_applied.borrow() {
+        Ok(())
+    } else {
+        Err(AudioError::PipeWire(
+            "PipeWire 'default' metadata object not found (is WirePlumber running?)".into(),
+        ))
+    }
+}
+
+/// Returns the current default PipeWire output sink `node.name`, preferring a real hardware sink
+/// if the current default is already WaveLink's own virtual speaker.
+#[cfg(target_os = "linux")]
+pub fn pick_restore_sink_name() -> Option<String> {
+    let snap = list_pipewire_devices().ok()?;
+    if let Some(ref def) = snap.default_output_id {
+        if def != "wavelink-virtual-speaker" {
+            return Some(def.clone());
+        }
+    }
+    snap.outputs
+        .iter()
+        .find(|d| !d.is_virtual && d.name != "wavelink-virtual-speaker")
+        .or_else(|| snap.outputs.iter().find(|d| d.name != "wavelink-virtual-speaker"))
+        .map(|d| d.name.clone())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

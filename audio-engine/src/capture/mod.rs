@@ -35,6 +35,10 @@ pub struct CaptureRequest {
     /// Optional device name; `None` follows the default system device.
     pub target_node_name: Option<String>,
     pub config: AudioConfig,
+    /// When `true` with `SystemAudio` on Linux PipeWire, creates a native `WaveLink Virtual Speaker`
+    /// (`Audio/Sink`) and routes system audio exclusively into it so laptop speakers stay silent
+    /// while streaming — automatically restoring the original speaker sink on stop/drop.
+    pub mute_desktop_speakers: bool,
 }
 
 /// Live capture handle yielding exact interleaved PCM f32 frames (`pcm_frame_samples_per_channel * channels`).
@@ -425,28 +429,63 @@ fn run_pipewire_capture_loop(
     });
 
     let stream_name = match req.kind {
+        CaptureSourceKind::SystemAudio if req.mute_desktop_speakers => {
+            "WaveLink Virtual Speaker (Phone Only)"
+        }
         CaptureSourceKind::SystemAudio => "WaveLink System Audio Capture",
         CaptureSourceKind::DesktopMicrophone => "WaveLink Microphone Capture",
     };
 
-    let mut props = properties! {
-        *keys::MEDIA_TYPE => "Audio",
-        *keys::MEDIA_CATEGORY => "Capture",
-        *keys::MEDIA_ROLE => "Music",
-        *keys::APP_NAME => "WaveLink",
-        *keys::NODE_NAME => match req.kind {
-            CaptureSourceKind::SystemAudio => "wavelink-system-capture",
-            CaptureSourceKind::DesktopMicrophone => "wavelink-mic-capture",
-        },
-        *keys::NODE_LATENCY => format!("{}/{}", req.config.pcm_frame_samples_per_channel(), req.config.sample_rate),
+    let use_virtual_speaker =
+        req.kind == CaptureSourceKind::SystemAudio && req.mute_desktop_speakers;
+
+    // Save the user's original output sink BEFORE switching to WaveLink Virtual Speaker
+    let saved_default_sink = if use_virtual_speaker {
+        crate::devices::pick_restore_sink_name()
+    } else {
+        None
     };
 
-    if req.kind == CaptureSourceKind::SystemAudio {
+    let pos_str = if req.config.channels == 1 {
+        "MONO"
+    } else {
+        "FL,FR"
+    };
+
+    let mut props = if use_virtual_speaker {
+        properties! {
+            *keys::MEDIA_TYPE => "Audio",
+            *keys::MEDIA_CATEGORY => "Playback",
+            *keys::MEDIA_CLASS => "Audio/Sink",
+            *keys::NODE_VIRTUAL => "true",
+            *keys::NODE_NAME => "wavelink-virtual-speaker",
+            *keys::NODE_DESCRIPTION => "WaveLink Virtual Speaker",
+            *keys::APP_NAME => "WaveLink",
+            "audio.position" => pos_str,
+            *keys::NODE_LATENCY => format!("{}/{}", req.config.pcm_frame_samples_per_channel(), req.config.sample_rate),
+        }
+    } else {
+        properties! {
+            *keys::MEDIA_TYPE => "Audio",
+            *keys::MEDIA_CATEGORY => "Capture",
+            *keys::MEDIA_ROLE => "Music",
+            *keys::APP_NAME => "WaveLink",
+            *keys::NODE_NAME => match req.kind {
+                CaptureSourceKind::SystemAudio => "wavelink-system-capture",
+                CaptureSourceKind::DesktopMicrophone => "wavelink-mic-capture",
+            },
+            *keys::NODE_LATENCY => format!("{}/{}", req.config.pcm_frame_samples_per_channel(), req.config.sample_rate),
+        }
+    };
+
+    if req.kind == CaptureSourceKind::SystemAudio && !use_virtual_speaker {
         props.insert(*keys::STREAM_CAPTURE_SINK, "true");
     }
-    if let Some(ref target) = req.target_node_name {
-        if !target.trim().is_empty() {
-            props.insert(*keys::TARGET_OBJECT, target.as_str());
+    if !use_virtual_speaker {
+        if let Some(ref target) = req.target_node_name {
+            if !target.trim().is_empty() {
+                props.insert(*keys::TARGET_OBJECT, target.as_str());
+            }
         }
     }
 
@@ -527,22 +566,45 @@ fn run_pipewire_capture_loop(
     let mut params = [Pod::from_bytes(&pod_bytes)
         .ok_or_else(|| AudioError::PipeWire("failed to build SPA Pod".into()))?];
 
-    if let Err(e) = stream.connect(
-        Direction::Input,
-        None,
-        StreamFlags::AUTOCONNECT | StreamFlags::MAP_BUFFERS | StreamFlags::RT_PROCESS,
-        &mut params,
-    ) {
+    let connect_flags = if use_virtual_speaker {
+        StreamFlags::MAP_BUFFERS | StreamFlags::RT_PROCESS
+    } else {
+        StreamFlags::AUTOCONNECT | StreamFlags::MAP_BUFFERS | StreamFlags::RT_PROCESS
+    };
+
+    if let Err(e) = stream.connect(Direction::Input, None, connect_flags, &mut params) {
         let err = AudioError::PipeWire(format!("PipeWire stream.connect failed: {e}"));
         let _ = ready_tx.send(Err(AudioError::PipeWire(err.to_string())));
         return Err(err);
     }
 
+    // Activate Phone-Only routing: switch PipeWire default sink to `wavelink-virtual-speaker`
+    // in a short helper once PipeWire has registered the new Audio/Sink node.
+    if use_virtual_speaker {
+        std::thread::spawn(|| {
+            std::thread::sleep(std::time::Duration::from_millis(80));
+            if let Err(e) = crate::devices::set_pipewire_default_sink("wavelink-virtual-speaker") {
+                warn!("Could not switch PipeWire default sink to WaveLink Virtual Speaker: {e}");
+            } else {
+                info!("Switched system audio output to WaveLink Virtual Speaker (laptop speakers silent)");
+            }
+        });
+    }
+
     let _ = ready_tx.send(Ok(()));
     info!(
-        "PipeWire native capture active ({:?}, {} Hz, {} ch)",
-        req.kind, req.config.sample_rate, req.config.channels
+        "PipeWire native capture active ({:?}, virtual_speaker={}, {} Hz, {} ch)",
+        req.kind, use_virtual_speaker, req.config.sample_rate, req.config.channels
     );
     mainloop.run();
+
+    // Always restore original laptop speakers when Phone-Only streaming stops!
+    if let Some(ref prev) = saved_default_sink {
+        if let Err(e) = crate::devices::set_pipewire_default_sink(prev) {
+            warn!("Failed to restore previous PipeWire default sink '{prev}': {e}");
+        } else {
+            info!("Restored PipeWire default audio output to '{prev}'");
+        }
+    }
     Ok(())
 }

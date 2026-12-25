@@ -903,6 +903,22 @@ impl DesktopController {
         self.web_bridge.set_source(source)
     }
 
+    pub fn set_web_bridge_mute_laptop(&self, mute_laptop: bool) -> Result<(), String> {
+        self.web_bridge.set_mute_desktop_speakers(mute_laptop)
+    }
+
+    pub fn set_web_bridge_require_approval(&self, require: bool) {
+        self.web_bridge.set_require_approval(require);
+    }
+
+    pub fn set_web_bridge_max_listeners(&self, max: usize) {
+        self.web_bridge.set_max_listeners(max);
+    }
+
+    pub fn approve_web_listener(&self, listener_id: u64, approve: bool) {
+        self.web_bridge.approve_listener(listener_id, approve);
+    }
+
     pub fn set_web_bridge_ip(&self, ip: Option<String>) {
         self.web_bridge.set_selected_ip(ip);
     }
@@ -1112,7 +1128,11 @@ impl WebBridgeHooks for DesktopController {
         ips
     }
 
-    fn start_web_capture(&self, source: WebAudioSource) -> Result<(), String> {
+    fn start_web_capture(
+        &self,
+        source: WebAudioSource,
+        mute_desktop_speakers: bool,
+    ) -> Result<(), String> {
         let (cfg, cap_dev) = {
             let s = self.settings.read();
             (s.audio_config.clone(), s.selected_capture_device.clone())
@@ -1122,7 +1142,13 @@ impl WebBridgeHooks for DesktopController {
             Arc::new(move |sr, ch, pcm| wb.push_pcm_frame(sr, ch, pcm));
 
         self.audio_engine
-            .start_pcm_broadcast(source.to_capture_kind(), cfg, cap_dev, on_pcm)
+            .start_pcm_broadcast(
+                source.to_capture_kind(),
+                cfg,
+                cap_dev,
+                mute_desktop_speakers,
+                on_pcm,
+            )
             .map_err(|e| {
                 let msg = format!("Failed to start audio capture for QR phone streaming: {e}");
                 self.emit_error(msg.clone());

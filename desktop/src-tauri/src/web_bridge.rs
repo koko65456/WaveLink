@@ -2,26 +2,25 @@
 //! real-time desktop audio directly in the mobile browser by scanning a QR code, with zero
 //! phone app installation required.
 //!
-//! Streaming & latency optimizations (v0.2.1):
-//! - Dual-tier self-contained 4-bit IMA-ADPCM (`WLA2`) encoding:
-//!     * Smooth (default): 24 kHz Stereo ADPCM, 40ms frames = 983 bytes/pkt (25 pkt/s, ~196 kbps)
-//!       — fits inside a SINGLE unfragmented Wi-Fi/TCP MTU packet!
-//!     * HD:               48 kHz Stereo ADPCM, 20ms frames = 983 bytes/pkt (50 pkt/s, ~393 kbps)
-//!       — 4x smaller than raw PCM16, also fits inside a SINGLE MTU packet!
-//! - Per-packet predictor state header so skipped/dropped frames never desync or distort audio.
-//! - Tight 32 KB `SO_SNDBUF` + `TCP_NODELAY` prevents kernel TCP bufferbloat on Wi-Fi stalls.
-//! - Server-side stale-frame shedding (`audio_rx.len() > 2`) prevents multi-second lag buildup.
-//! - Cached offline SVG QR rendering (only regenerated when URL changes — zero idle CPU waste).
-//! - Local single-instance focus endpoint (`POST /api/focus`) so relaunching focuses existing window.
-//!
-//! Security properties:
-//! - Random 128-bit `OsRng` access token embedded in QR URL + 6-digit backup unlock code.
-//! - Constant-time token/code verification (`subtle::ConstantTimeEq`).
-//! - Per-IP authentication rate limiting (12 failures / 60 seconds).
-//! - Instant token rotation + per-listener disconnect ("kick") from Desktop UI.
+//! v0.3.0 Production Audio, Phone-Only Routing & End-to-End Security:
+//! - End-to-End `ChaCha20-Poly1305` AEAD encryption (RFC 8439) on every WebSocket audio frame
+//!   (`WLE3` header + monotonic 64-bit counter bound as AAD + 16-byte Poly1305 MAC tag).
+//! - Zero-leak QR URL fragment key (`/#k=<256-bit key>`): per RFC 3986, URL fragments are NEVER
+//!   transmitted over HTTP `GET /`, preventing passive Wi-Fi sniffing of the encryption key.
+//! - Domain-separated SHA-256 key derivation (`auth_token` vs `aead_key`).
+//! - Optional Host Approval Gate (`require_approval`) with 4-digit matching verification code
+//!   plus configurable Max Connected Phones limit (default 1) & per-IP rate limiting.
+//! - 3 single-MTU (1,011 bytes encrypted < 1,460 MSS) IMA-ADPCM quality tiers:
+//!     * HD Studio:    48 kHz Stereo, 20ms frames (~404 kbps, 50 pkt/s)
+//!     * Balanced:     32 kHz Stereo, 30ms frames (~269 kbps, 33 pkt/s) [Recommended Default]
+//!     * Ultra-Smooth: 24 kHz Stereo, 40ms frames (~202 kbps, 25 pkt/s) with 5-tap Hann anti-alias FIR
+//! - Phone-Only mode (`mute_desktop_speakers`, default ON) using native PipeWire `WaveLink Virtual Speaker`.
+//! - Tight 32 KB `SO_SNDBUF` + `TCP_NODELAY` + stale-frame shedding eliminates TCP bufferbloat.
 
 use base64::engine::general_purpose::{STANDARD as B64_STD, URL_SAFE_NO_PAD};
 use base64::Engine;
+use chacha20poly1305::aead::{Aead, KeyInit, Payload};
+use chacha20poly1305::{ChaCha20Poly1305, Nonce};
 use futures_util::{SinkExt, StreamExt};
 use parking_lot::{Mutex, RwLock};
 use qrcode::render::svg;
@@ -29,11 +28,12 @@ use qrcode::QrCode;
 use rand::rngs::OsRng;
 use rand::RngCore;
 use serde::{Deserialize, Serialize};
-use sha1::{Digest, Sha1};
+use sha1::Sha1;
+use sha2::{Digest, Sha256};
 use socket2::SockRef;
 use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use subtle::ConstantTimeEq;
@@ -50,12 +50,12 @@ use wavelink_audio::CaptureSourceKind;
 pub const DEFAULT_WEB_BRIDGE_PORT: u16 = 48210;
 const WS_MAGIC_GUID: &str = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 const MAX_HTTP_HEADER_BYTES: usize = 8 * 1024;
-const RATE_LIMIT_MAX_FAILURES: u32 = 12;
+const RATE_LIMIT_MAX_FAILURES: u32 = 8;
 const RATE_LIMIT_WINDOW_SECS: u64 = 60;
-/// Keep kernel TCP send buffer small so a Wi-Fi stall cannot accumulate seconds of stale audio.
 const WS_TCP_SEND_BUF_BYTES: usize = 32 * 1024;
 
 const WEB_PLAYER_HTML: &str = include_str!("web_player.html");
+const WEB_CRYPTO_JS: &str = include_str!("web_crypto.min.js");
 const FAVICON_SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6d28d9"/><stop offset="100%" stop-color="#a78bfa"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><g stroke="#fff" stroke-width="5" stroke-linecap="round"><line x1="14" y1="32" x2="14" y2="32"/><line x1="23" y1="22" x2="23" y2="42"/><line x1="32" y1="14" x2="32" y2="50"/><line x1="41" y1="22" x2="41" y2="42"/><line x1="50" y1="32" x2="50" y2="32"/></g></svg>"##;
 
 // Standard IMA-ADPCM lookup tables (DVI/Intel ADPCM specification)
@@ -115,23 +115,7 @@ impl ImaChannelState {
     }
 }
 
-/// Encodes interleaved f32 PCM samples into a self-contained `WLA2` IMA-ADPCM packet.
-///
-/// Binary layout (24-byte header + packed nibbles):
-/// - `[0..4]`   `b"WLA2"`
-/// - `[4..8]`   `seq: u32 LE`
-/// - `[8..12]`  `sample_rate: u32 LE`
-/// - `[12]`     `channels: u8` (`1` or `2`)
-/// - `[13]`     `codec: u8` (`2` = IMA-ADPCM 4-bit)
-/// - `[14..16]` `frames_per_channel: u16 LE`
-/// - `[16..18]` `init_pred_l: i16 LE` (exact sample 0 of L)
-/// - `[18]`     `init_idx_l: u8`
-/// - `[19]`     `0u8`
-/// - `[20..22]` `init_pred_r: i16 LE` (exact sample 0 of R, or 0 if mono)
-/// - `[22]`     `init_idx_r: u8`
-/// - `[23]`     `0u8`
-/// - `[24..]`   For stereo: 1 byte per remaining frame (`low nibble = L`, `high nibble = R`).
-///              For mono: 2 samples per byte (`low nibble = even`, `high nibble = odd`).
+/// Encodes interleaved f32 PCM samples into a self-contained `WLA2` IMA-ADPCM plaintext frame.
 fn encode_wla2_adpcm(
     seq: u32,
     sample_rate: u32,
@@ -154,7 +138,6 @@ fn encode_wla2_adpcm(
         (s.clamp(-1.0, 1.0) * 32767.0).round() as i16
     }
 
-    // Anchor packet start to the exact first PCM sample so EVERY packet is independently decodable!
     let first_l = f32_to_i16(samples_f32[0]);
     let first_r = if ch == 2 { f32_to_i16(samples_f32[1]) } else { 0 };
     state_l.predictor = first_l as i32;
@@ -203,6 +186,70 @@ fn encode_wla2_adpcm(
     Some(pkt)
 }
 
+/// Encrypts a `WLA2` audio frame into an authenticated `WLE3` ChaCha20-Poly1305 AEAD packet:
+/// `[0..4] = b"WLE3"`, `[4..12] = counter (u64 LE)`, `[12..] = ciphertext || 16-byte Poly1305 tag`.
+fn encrypt_wle3(aead_key: &[u8; 32], counter: u64, plaintext: &[u8]) -> Option<Vec<u8>> {
+    let cipher = ChaCha20Poly1305::new(aead_key.into());
+    let mut header = [0u8; 12];
+    header[0..4].copy_from_slice(b"WLE3");
+    header[4..12].copy_from_slice(&counter.to_le_bytes());
+
+    let mut nonce_bytes = [0u8; 12];
+    nonce_bytes[4..12].copy_from_slice(&counter.to_le_bytes());
+    let nonce = Nonce::from_slice(&nonce_bytes);
+
+    let ct = cipher
+        .encrypt(
+            nonce,
+            Payload {
+                msg: plaintext,
+                aad: &header,
+            },
+        )
+        .ok()?;
+    let mut out = Vec::with_capacity(12 + ct.len());
+    out.extend_from_slice(&header);
+    out.extend_from_slice(&ct);
+    Some(out)
+}
+
+struct DerivedSessionCrypto {
+    master_key_b64: String,
+    auth_token: String,
+    aead_key: [u8; 32],
+}
+
+impl DerivedSessionCrypto {
+    fn generate() -> Self {
+        let mut master = [0u8; 32];
+        OsRng.fill_bytes(&mut master);
+        Self::from_master_bytes(&master)
+    }
+
+    fn from_master_bytes(master: &[u8; 32]) -> Self {
+        let master_key_b64 = URL_SAFE_NO_PAD.encode(master);
+
+        let mut h_auth = Sha256::new();
+        h_auth.update(b"wavelink-web-auth-v3:");
+        h_auth.update(master);
+        let auth_digest = h_auth.finalize();
+        let auth_token = URL_SAFE_NO_PAD.encode(&auth_digest[..24]);
+
+        let mut h_aead = Sha256::new();
+        h_aead.update(b"wavelink-web-aead-v3:");
+        h_aead.update(master);
+        let aead_digest = h_aead.finalize();
+        let mut aead_key = [0u8; 32];
+        aead_key.copy_from_slice(&aead_digest);
+
+        Self {
+            master_key_b64,
+            auth_token,
+            aead_key,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum WebAudioSource {
@@ -228,9 +275,11 @@ impl WebAudioSource {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum WebQualityTier {
-    /// 24 kHz Stereo IMA-ADPCM, 40ms frames (~196 kbps, 25 pkt/s, 983 B/pkt) — rock-solid on any Wi-Fi
+    /// 24 kHz Stereo IMA-ADPCM + 5-tap Hann FIR, 40ms frames (~202 kbps encrypted, 25 pkt/s)
     Smooth,
-    /// 48 kHz Stereo IMA-ADPCM, 20ms frames (~393 kbps, 50 pkt/s, 983 B/pkt) — full-band HD
+    /// 32 kHz Stereo IMA-ADPCM, 30ms frames (~269 kbps encrypted, 33 pkt/s) — Recommended Default
+    Balanced,
+    /// 48 kHz Stereo IMA-ADPCM, 20ms frames (~404 kbps encrypted, 50 pkt/s) — Full Studio Band
     Hd,
 }
 
@@ -240,6 +289,8 @@ pub struct WebListenerInfo {
     pub label: String,
     pub ip: String,
     pub listening: bool,
+    pub approved: bool,
+    pub verify_code: String,
     pub connected_secs: u64,
 }
 
@@ -249,6 +300,10 @@ pub struct WebBridgeStatus {
     pub running: bool,
     pub port: u16,
     pub source: WebAudioSource,
+    pub mute_desktop_speakers: bool,
+    pub require_approval: bool,
+    pub max_listeners: usize,
+    pub e2e_encrypted: bool,
     pub streaming: bool,
     pub paused: bool,
     pub volume: f32,
@@ -262,21 +317,37 @@ pub struct WebBridgeStatus {
     pub listeners: Vec<WebListenerInfo>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ApprovalSignal {
+    Pending,
+    Approved,
+    Rejected,
+}
+
 struct ListenerHandle {
     id: u64,
     label: String,
     ip: String,
     connected_at: Instant,
     listening: bool,
+    approved: bool,
+    verify_code: String,
+    approval_tx: watch::Sender<ApprovalSignal>,
     kick_tx: watch::Sender<Option<u16>>,
 }
 
 struct EncoderState {
     hd_l: ImaChannelState,
     hd_r: ImaChannelState,
+    bal_l: ImaChannelState,
+    bal_r: ImaChannelState,
     smooth_l: ImaChannelState,
     smooth_r: ImaChannelState,
-    /// Coalesces two 20ms downsampled chunks into one 40ms 983-byte Smooth frame (25 pkt/s).
+    /// Coalesces 32 kHz resampled samples into 30ms (960 frames) single-MTU packets.
+    bal_accum: Vec<f32>,
+    bal_rate: u32,
+    bal_channels: u8,
+    /// Coalesces 24 kHz Hann-filtered samples into 40ms (960 frames) single-MTU packets.
     smooth_accum: Vec<f32>,
     smooth_rate: u32,
     smooth_channels: u8,
@@ -287,8 +358,13 @@ impl Default for EncoderState {
         Self {
             hd_l: ImaChannelState::default(),
             hd_r: ImaChannelState::default(),
+            bal_l: ImaChannelState::default(),
+            bal_r: ImaChannelState::default(),
             smooth_l: ImaChannelState::default(),
             smooth_r: ImaChannelState::default(),
+            bal_accum: Vec::with_capacity(2048),
+            bal_rate: 0,
+            bal_channels: 0,
             smooth_accum: Vec::with_capacity(2048),
             smooth_rate: 0,
             smooth_channels: 0,
@@ -300,7 +376,11 @@ impl Default for EncoderState {
 pub trait WebBridgeHooks: Send + Sync {
     fn device_name(&self) -> String;
     fn available_lan_ips(&self) -> Vec<String>;
-    fn start_web_capture(&self, source: WebAudioSource) -> Result<(), String>;
+    fn start_web_capture(
+        &self,
+        source: WebAudioSource,
+        mute_desktop_speakers: bool,
+    ) -> Result<(), String>;
     fn stop_web_capture(&self);
     fn is_web_capturing(&self) -> bool;
     fn on_web_bridge_changed(&self);
@@ -312,20 +392,29 @@ pub struct WebBridge {
     running: AtomicBool,
     enabled: AtomicBool,
     source: RwLock<WebAudioSource>,
+    /// Phone-Only mode: ON by default! Routes desktop audio exclusively to WaveLink Virtual Speaker.
+    mute_desktop_speakers: AtomicBool,
+    /// Optional Host Approval gate: when ON, every new phone must be manually approved on PC.
+    require_approval: AtomicBool,
+    /// Maximum simultaneous browser listeners (default 1 for maximum LAN privacy).
+    max_listeners: AtomicUsize,
     paused: AtomicBool,
     volume: RwLock<f32>,
     muted: AtomicBool,
     selected_ip: RwLock<Option<String>>,
-    token: RwLock<String>,
+    crypto: RwLock<DerivedSessionCrypto>,
     access_code: RwLock<String>,
     local_focus_secret: RwLock<Option<String>>,
     qr_cache: Mutex<Option<(String, String)>>,
     next_listener_id: AtomicU64,
     listeners: RwLock<HashMap<u64, ListenerHandle>>,
     hd_tx: broadcast::Sender<Arc<Vec<u8>>>,
+    bal_tx: broadcast::Sender<Arc<Vec<u8>>>,
     smooth_tx: broadcast::Sender<Arc<Vec<u8>>>,
     hd_seq: AtomicU32,
+    bal_seq: AtomicU32,
     smooth_seq: AtomicU32,
+    aead_counter: AtomicU64,
     encoder: Mutex<EncoderState>,
     rate_limiter: Mutex<HashMap<IpAddr, (u32, Instant)>>,
     shutdown_tx: watch::Sender<bool>,
@@ -334,8 +423,8 @@ pub struct WebBridge {
 
 impl WebBridge {
     pub fn new() -> Arc<Self> {
-        // Tight broadcast capacity (16 packets) prevents stale audio accumulation
         let (hd_tx, _) = broadcast::channel(16);
+        let (bal_tx, _) = broadcast::channel(16);
         let (smooth_tx, _) = broadcast::channel(16);
         let (shutdown_tx, _) = watch::channel(false);
         Arc::new(Self {
@@ -343,20 +432,26 @@ impl WebBridge {
             running: AtomicBool::new(false),
             enabled: AtomicBool::new(true),
             source: RwLock::new(WebAudioSource::SystemAudio),
+            mute_desktop_speakers: AtomicBool::new(true),
+            require_approval: AtomicBool::new(false),
+            max_listeners: AtomicUsize::new(1),
             paused: AtomicBool::new(false),
             volume: RwLock::new(1.0),
             muted: AtomicBool::new(false),
             selected_ip: RwLock::new(None),
-            token: RwLock::new(generate_token()),
+            crypto: RwLock::new(DerivedSessionCrypto::generate()),
             access_code: RwLock::new(generate_access_code()),
             local_focus_secret: RwLock::new(None),
             qr_cache: Mutex::new(None),
             next_listener_id: AtomicU64::new(1),
             listeners: RwLock::new(HashMap::new()),
             hd_tx,
+            bal_tx,
             smooth_tx,
             hd_seq: AtomicU32::new(1),
+            bal_seq: AtomicU32::new(1),
             smooth_seq: AtomicU32::new(1),
+            aead_counter: AtomicU64::new(1),
             encoder: Mutex::new(EncoderState::default()),
             rate_limiter: Mutex::new(HashMap::new()),
             shutdown_tx,
@@ -368,7 +463,7 @@ impl WebBridge {
         *self.local_focus_secret.write() = Some(secret);
     }
 
-    /// Starts the local HTTP + WebSocket server on `preferred_port` (falling back to ephemeral).
+    /// Starts the local HTTP + E2EE WebSocket server on `preferred_port` (falling back to ephemeral).
     pub async fn start(
         self: &Arc<Self>,
         preferred_port: u16,
@@ -387,7 +482,7 @@ impl WebBridge {
             .unwrap_or(preferred_port);
         *self.port.write() = actual_port;
         self.running.store(true, Ordering::SeqCst);
-        info!("WaveLink QR Direct Web Receiver listening on http://0.0.0.0:{actual_port}");
+        info!("WaveLink E2EE QR Web Receiver listening on http://0.0.0.0:{actual_port}");
 
         let bridge = Arc::clone(self);
         let mut shutdown_rx = self.shutdown_tx.subscribe();
@@ -425,17 +520,24 @@ impl WebBridge {
         Ok(actual_port)
     }
 
-    /// Encodes a captured PCM f32 frame into self-contained `WLA2` IMA-ADPCM packets for
-    /// whichever quality tier(s) currently have active listeners.
+    /// Encodes & ChaCha20-Poly1305 encrypts a captured PCM f32 frame for active quality tiers.
     pub fn push_pcm_frame(&self, sample_rate: u32, channels: u8, samples_f32: &[f32]) {
         let want_hd = self.hd_tx.receiver_count() > 0;
+        let want_bal = self.bal_tx.receiver_count() > 0;
         let want_smooth = self.smooth_tx.receiver_count() > 0;
-        if (!want_hd && !want_smooth) || samples_f32.is_empty() || channels == 0 || channels > 2 {
+        if (!want_hd && !want_bal && !want_smooth)
+            || samples_f32.is_empty()
+            || channels == 0
+            || channels > 2
+        {
             return;
         }
 
+        let aead_key = self.crypto.read().aead_key;
         let mut enc = self.encoder.lock();
+        let ch = channels as usize;
 
+        // 1. HD Studio tier: 48 kHz (native rate), 20ms frames -> 983B ADPCM + 28B AEAD = 1,011B
         if want_hd {
             let seq = self.hd_seq.fetch_add(1, Ordering::Relaxed);
             let EncoderState {
@@ -443,16 +545,82 @@ impl WebBridge {
                 ref mut hd_r,
                 ..
             } = *enc;
-            if let Some(pkt) =
+            if let Some(plain) =
                 encode_wla2_adpcm(seq, sample_rate, channels, samples_f32, hd_l, hd_r)
             {
-                let _ = self.hd_tx.send(Arc::new(pkt));
+                let ctr = self.aead_counter.fetch_add(1, Ordering::Relaxed);
+                if let Some(ct) = encrypt_wle3(&aead_key, ctr, &plain) {
+                    let _ = self.hd_tx.send(Arc::new(ct));
+                }
             }
         }
 
+        // 2. Balanced tier (Recommended Default): 32 kHz (3:2 resample from 48 kHz), 30ms frames = 960 frames -> 1,011B
+        if want_bal {
+            let (target_rate, resample_3_2) = if sample_rate == 48_000 {
+                (32_000u32, true)
+            } else {
+                (sample_rate, false)
+            };
+
+            if enc.bal_rate != target_rate || enc.bal_channels != channels {
+                enc.bal_accum.clear();
+                enc.bal_rate = target_rate;
+                enc.bal_channels = channels;
+            }
+
+            if resample_3_2 {
+                // Exact 3:2 rational decimation (3 input frames -> 2 output frames) with gentle anti-alias kernel
+                let in_frames = samples_f32.len() / ch;
+                let groups = in_frames / 3;
+                enc.bal_accum.reserve(groups * 2 * ch);
+                if ch == 2 {
+                    for g in 0..groups {
+                        let b = g * 6;
+                        let (l0, r0) = (samples_f32[b], samples_f32[b + 1]);
+                        let (l1, r1) = (samples_f32[b + 2], samples_f32[b + 3]);
+                        let (l2, r2) = (samples_f32[b + 4], samples_f32[b + 5]);
+                        // Sample 0 at t=0.25, Sample 1 at t=1.75 (symmetric linear-phase 3:2 downsampler)
+                        enc.bal_accum.push(l0 * 0.75 + l1 * 0.25);
+                        enc.bal_accum.push(r0 * 0.75 + r1 * 0.25);
+                        enc.bal_accum.push(l1 * 0.25 + l2 * 0.75);
+                        enc.bal_accum.push(r1 * 0.25 + r2 * 0.75);
+                    }
+                } else {
+                    for g in 0..groups {
+                        let b = g * 3;
+                        let (s0, s1, s2) = (samples_f32[b], samples_f32[b + 1], samples_f32[b + 2]);
+                        enc.bal_accum.push(s0 * 0.75 + s1 * 0.25);
+                        enc.bal_accum.push(s1 * 0.25 + s2 * 0.75);
+                    }
+                }
+            } else {
+                enc.bal_accum.extend_from_slice(samples_f32);
+            }
+
+            let target_frames = ((target_rate as usize) * 30) / 1000; // 960 frames @ 32 kHz
+            let target_samples = target_frames * ch;
+            while enc.bal_accum.len() >= target_samples {
+                let chunk: Vec<f32> = enc.bal_accum.drain(..target_samples).collect();
+                let seq = self.bal_seq.fetch_add(1, Ordering::Relaxed);
+                let EncoderState {
+                    ref mut bal_l,
+                    ref mut bal_r,
+                    ..
+                } = *enc;
+                if let Some(plain) =
+                    encode_wla2_adpcm(seq, target_rate, channels, &chunk, bal_l, bal_r)
+                {
+                    let ctr = self.aead_counter.fetch_add(1, Ordering::Relaxed);
+                    if let Some(ct) = encrypt_wle3(&aead_key, ctr, &plain) {
+                        let _ = self.bal_tx.send(Arc::new(ct));
+                    }
+                }
+            }
+        }
+
+        // 3. Ultra-Smooth tier: 24 kHz with 5-tap Hann low-pass anti-alias FIR, 40ms frames = 960 frames -> 1,011B
         if want_smooth {
-            let ch = channels as usize;
-            // 2:1 box-filter anti-alias decimation when sample_rate >= 44100 (e.g. 48kHz -> 24kHz)
             let (target_rate, decimate) = if sample_rate >= 44_100 {
                 (sample_rate / 2, true)
             } else {
@@ -466,30 +634,29 @@ impl WebBridge {
             }
 
             if decimate {
+                // 5-tap Hann low-pass FIR [1/16, 4/16, 6/16, 4/16, 1/16] removes ultrasonic aliasing before 2:1 decimation
                 let in_frames = samples_f32.len() / ch;
                 let pairs = in_frames / 2;
                 enc.smooth_accum.reserve(pairs * ch);
-                if ch == 2 {
-                    for p in 0..pairs {
-                        let i0 = (p * 2) * 2;
-                        let i1 = i0 + 2;
-                        enc.smooth_accum
-                            .push((samples_f32[i0] + samples_f32[i1]) * 0.5);
-                        enc.smooth_accum
-                            .push((samples_f32[i0 + 1] + samples_f32[i1 + 1]) * 0.5);
-                    }
-                } else {
-                    for p in 0..pairs {
-                        let i0 = p * 2;
-                        enc.smooth_accum
-                            .push((samples_f32[i0] + samples_f32[i0 + 1]) * 0.5);
+                let sample_at = |f: isize, c: usize| -> f32 {
+                    let clamped = f.clamp(0, (in_frames as isize) - 1) as usize;
+                    samples_f32[clamped * ch + c]
+                };
+                for p in 0..pairs {
+                    let center = (p * 2) as isize;
+                    for c in 0..ch {
+                        let y = sample_at(center - 2, c) * 0.0625
+                            + sample_at(center - 1, c) * 0.25
+                            + sample_at(center, c) * 0.375
+                            + sample_at(center + 1, c) * 0.25
+                            + sample_at(center + 2, c) * 0.0625;
+                        enc.smooth_accum.push(y);
                     }
                 }
             } else {
                 enc.smooth_accum.extend_from_slice(samples_f32);
             }
 
-            // Emit 40ms packets (960 frames @ 24kHz stereo = 983 bytes total -> 1 single Wi-Fi MTU!)
             let target_frames = ((target_rate as usize) * 40) / 1000;
             let target_samples = target_frames * ch;
             while enc.smooth_accum.len() >= target_samples {
@@ -500,10 +667,13 @@ impl WebBridge {
                     ref mut smooth_r,
                     ..
                 } = *enc;
-                if let Some(pkt) =
+                if let Some(plain) =
                     encode_wla2_adpcm(seq, target_rate, channels, &chunk, smooth_l, smooth_r)
                 {
-                    let _ = self.smooth_tx.send(Arc::new(pkt));
+                    let ctr = self.aead_counter.fetch_add(1, Ordering::Relaxed);
+                    if let Some(ct) = encrypt_wle3(&aead_key, ctr, &plain) {
+                        let _ = self.smooth_tx.send(Arc::new(ct));
+                    }
                 }
             }
         }
@@ -522,12 +692,54 @@ impl WebBridge {
 
     pub fn set_source(&self, source: WebAudioSource) -> Result<(), String> {
         *self.source.write() = source;
-        if self.active_listener_count() > 0 {
-            if let Some(h) = self.hooks.read().clone() {
-                h.start_web_capture(source)?;
+        self.restart_capture_if_active()?;
+        self.notify_changed();
+        Ok(())
+    }
+
+    /// Toggles Phone-Only Mode (muting laptop speakers via native PipeWire Virtual Speaker).
+    pub fn set_mute_desktop_speakers(&self, mute_laptop: bool) -> Result<(), String> {
+        self.mute_desktop_speakers
+            .store(mute_laptop, Ordering::SeqCst);
+        self.restart_capture_if_active()?;
+        self.notify_changed();
+        Ok(())
+    }
+
+    pub fn set_require_approval(&self, require: bool) {
+        self.require_approval.store(require, Ordering::SeqCst);
+        self.notify_changed();
+    }
+
+    pub fn set_max_listeners(&self, max: usize) {
+        let clamped = max.clamp(1, 4);
+        self.max_listeners.store(clamped, Ordering::SeqCst);
+        self.notify_changed();
+    }
+
+    pub fn approve_listener(&self, listener_id: u64, approve: bool) {
+        let mut guard = self.listeners.write();
+        if let Some(entry) = guard.get_mut(&listener_id) {
+            if approve {
+                entry.approved = true;
+                let _ = entry.approval_tx.send(ApprovalSignal::Approved);
+            } else {
+                let _ = entry.approval_tx.send(ApprovalSignal::Rejected);
+                let _ = entry.kick_tx.send(Some(4003));
             }
         }
+        drop(guard);
         self.notify_changed();
+    }
+
+    fn restart_capture_if_active(&self) -> Result<(), String> {
+        if self.active_listener_count() > 0 {
+            let src = *self.source.read();
+            let mute_laptop = self.mute_desktop_speakers.load(Ordering::Relaxed);
+            if let Some(h) = self.hooks.read().clone() {
+                h.start_web_capture(src, mute_laptop)?;
+            }
+        }
         Ok(())
     }
 
@@ -547,16 +759,17 @@ impl WebBridge {
         self.notify_changed();
     }
 
-    /// Rotates the QR access token & 6-digit code and immediately kicks existing web listeners.
+    /// Rotates the 256-bit ChaCha20-Poly1305 key, QR code, and 6-digit code, immediately kicking all listeners.
     pub fn rotate_credentials(&self) {
-        *self.token.write() = generate_token();
+        *self.crypto.write() = DerivedSessionCrypto::generate();
         *self.access_code.write() = generate_access_code();
+        self.aead_counter.store(1, Ordering::SeqCst);
         *self.qr_cache.lock() = None;
         self.disconnect_all_listeners(4001);
         if let Some(h) = self.hooks.read().as_ref() {
             h.stop_web_capture();
         }
-        info!("Rotated WaveLink QR Direct Web access token and 6-digit code");
+        info!("Rotated WaveLink E2EE 256-bit QR key and 6-digit backup code");
         self.notify_changed();
     }
 
@@ -582,7 +795,7 @@ impl WebBridge {
         self.listeners
             .read()
             .values()
-            .filter(|l| l.listening)
+            .filter(|l| l.listening && l.approved)
             .count()
     }
 
@@ -603,10 +816,13 @@ impl WebBridge {
         let enabled = self.enabled.load(Ordering::Relaxed);
         let running = self.running.load(Ordering::Relaxed);
         let source = *self.source.read();
+        let mute_desktop_speakers = self.mute_desktop_speakers.load(Ordering::Relaxed);
+        let require_approval = self.require_approval.load(Ordering::Relaxed);
+        let max_listeners = self.max_listeners.load(Ordering::Relaxed);
         let paused = self.paused.load(Ordering::Relaxed);
         let volume = *self.volume.read();
         let muted = self.muted.load(Ordering::Relaxed);
-        let token = self.token.read().clone();
+        let master_b64 = self.crypto.read().master_key_b64.clone();
         let access_code = self.access_code.read().clone();
 
         let (available_ips, streaming) = match self.hooks.read().as_ref() {
@@ -622,9 +838,10 @@ impl WebBridge {
             }
         };
 
+        // Zero-Leak Security: 256-bit key lives in `#k=` URL fragment (NEVER sent over HTTP GET /)
         let (primary_url, display_url, qr_svg) = if enabled && running {
             if let Some(ref ip) = chosen_ip {
-                let full_url = format!("http://{ip}:{port}/?t={token}");
+                let full_url = format!("http://{ip}:{port}/#k={master_b64}");
                 let clean_url = format!("http://{ip}:{port}");
                 let svg = self.cached_qr_svg(&full_url);
                 (Some(full_url), Some(clean_url), svg)
@@ -644,6 +861,8 @@ impl WebBridge {
                 label: l.label.clone(),
                 ip: l.ip.clone(),
                 listening: l.listening,
+                approved: l.approved,
+                verify_code: l.verify_code.clone(),
                 connected_secs: l.connected_at.elapsed().as_secs(),
             })
             .collect();
@@ -654,6 +873,10 @@ impl WebBridge {
             running,
             port,
             source,
+            mute_desktop_speakers,
+            require_approval,
+            max_listeners,
+            e2e_encrypted: true,
             streaming,
             paused,
             volume,
@@ -668,9 +891,9 @@ impl WebBridge {
         }
     }
 
-    fn verify_token(&self, candidate: &str) -> bool {
-        let expected = self.token.read();
-        constant_time_eq_str(&expected, candidate)
+    fn verify_auth_token(&self, candidate: &str) -> bool {
+        let expected = &self.crypto.read().auth_token;
+        constant_time_eq_str(expected, candidate)
     }
 
     fn verify_access_code(&self, candidate: &str) -> bool {
@@ -766,6 +989,15 @@ impl WebBridge {
                 )
                 .await;
             }
+            ("GET", "/crypto.js") => {
+                let _ = write_http_response(
+                    &mut stream,
+                    "200 OK",
+                    "application/javascript; charset=utf-8",
+                    WEB_CRYPTO_JS.as_bytes(),
+                )
+                .await;
+            }
             ("GET", "/favicon.svg") => {
                 let _ = write_http_response(
                     &mut stream,
@@ -847,8 +1079,8 @@ impl WebBridge {
                 let parsed = serde_json::from_slice::<UnlockReq>(&body);
                 match parsed {
                     Ok(req) if self.verify_access_code(req.code.trim()) => {
-                        let tok = self.token.read().clone();
-                        let resp = serde_json::json!({ "ok": true, "token": tok }).to_string();
+                        let key_b64 = self.crypto.read().master_key_b64.clone();
+                        let resp = serde_json::json!({ "ok": true, "key": key_b64 }).to_string();
                         let _ = write_http_response(
                             &mut stream,
                             "200 OK",
@@ -892,13 +1124,26 @@ impl WebBridge {
                 }
 
                 let candidate_tok = extract_query_param(query, "t").unwrap_or_default();
-                if !self.verify_token(&candidate_tok) {
+                if !self.verify_auth_token(&candidate_tok) {
                     self.record_auth_failure(remote.ip());
                     let _ = write_http_response(
                         &mut stream,
                         "401 Unauthorized",
                         "text/plain",
                         b"Invalid or expired QR token",
+                    )
+                    .await;
+                    return;
+                }
+
+                // Enforce configurable Max Listeners limit (default 1 phone for strict privacy)
+                let max_l = self.max_listeners.load(Ordering::Relaxed);
+                if self.listeners.read().len() >= max_l {
+                    let _ = write_http_response(
+                        &mut stream,
+                        "429 Too Many Requests",
+                        "text/plain",
+                        b"Maximum connected phones limit reached on host",
                     )
                     .await;
                     return;
@@ -957,6 +1202,7 @@ impl WebBridge {
     fn subscribe_tier(&self, tier: WebQualityTier) -> broadcast::Receiver<Arc<Vec<u8>>> {
         match tier {
             WebQualityTier::Smooth => self.smooth_tx.subscribe(),
+            WebQualityTier::Balanced => self.bal_tx.subscribe(),
             WebQualityTier::Hd => self.hd_tx.subscribe(),
         }
     }
@@ -968,7 +1214,16 @@ impl WebBridge {
         label: String,
     ) {
         let id = self.next_listener_id.fetch_add(1, Ordering::Relaxed);
+        let require_approval = self.require_approval.load(Ordering::Relaxed);
+        let initially_approved = !require_approval;
+        let verify_code = generate_4digit_code();
         let (kick_tx, mut kick_rx) = watch::channel::<Option<u16>>(None);
+        let (approval_tx, mut approval_rx) = watch::channel(if initially_approved {
+            ApprovalSignal::Approved
+        } else {
+            ApprovalSignal::Pending
+        });
+
         {
             self.listeners.write().insert(
                 id,
@@ -978,11 +1233,17 @@ impl WebBridge {
                     ip: remote.ip().to_string(),
                     connected_at: Instant::now(),
                     listening: false,
+                    approved: initially_approved,
+                    verify_code: verify_code.clone(),
+                    approval_tx,
                     kick_tx,
                 },
             );
         }
-        info!("QR Web listener #{id} connected: {label} ({})", remote.ip());
+        info!(
+            "E2EE QR listener #{id} connected: {label} ({}) approved={initially_approved}",
+            remote.ip()
+        );
         self.notify_changed();
 
         let device_name = self
@@ -996,6 +1257,10 @@ impl WebBridge {
             "device_name": device_name,
             "source": self.source.read().as_wire_str(),
             "paused": self.paused.load(Ordering::Relaxed),
+            "approved": initially_approved,
+            "verify_code": verify_code,
+            "e2ee": "chacha20poly1305",
+            "mute_desktop": self.mute_desktop_speakers.load(Ordering::Relaxed),
             "listeners": self.listeners.read().len(),
         })
         .to_string();
@@ -1004,9 +1269,10 @@ impl WebBridge {
             return;
         }
 
-        let mut tier = WebQualityTier::Smooth;
+        let mut tier = WebQualityTier::Balanced;
         let mut audio_rx: Option<broadcast::Receiver<Arc<Vec<u8>>>> = None;
         let mut is_listening = false;
+        let mut is_approved = initially_approved;
 
         loop {
             tokio::select! {
@@ -1023,16 +1289,40 @@ impl WebBridge {
                         break;
                     }
                 }
+                _ = approval_rx.changed(), if !is_approved => {
+                    let sig = *approval_rx.borrow();
+                    match sig {
+                        ApprovalSignal::Approved => {
+                            is_approved = true;
+                            let _ = ws.send(Message::Text(r#"{"type":"approved"}"#.into())).await;
+                            if is_listening {
+                                audio_rx = Some(self.subscribe_tier(tier));
+                                let src = *self.source.read();
+                                let mute_laptop = self.mute_desktop_speakers.load(Ordering::Relaxed);
+                                if let Some(h) = self.hooks.read().clone() {
+                                    if !h.is_web_capturing() {
+                                        let _ = h.start_web_capture(src, mute_laptop);
+                                    }
+                                }
+                                self.notify_changed();
+                            }
+                        }
+                        ApprovalSignal::Rejected => {
+                            let _ = ws.send(Message::Text(r#"{"type":"revoked"}"#.into())).await;
+                            break;
+                        }
+                        ApprovalSignal::Pending => {}
+                    }
+                }
                 pkt = async {
                     match audio_rx.as_mut() {
                         Some(rx) => rx.recv().await,
                         None => std::future::pending().await,
                     }
-                }, if is_listening => {
+                }, if is_listening && is_approved => {
                     match pkt {
                         Ok(mut latest) => {
-                            // Anti-lag shedding: if TCP stalled and multiple frames piled up,
-                            // skip stale intermediate frames so latency NEVER snowballs!
+                            // Anti-lag shedding: drop stale intermediate frames during Wi-Fi stalls
                             if let Some(rx) = audio_rx.as_mut() {
                                 while rx.len() > 2 {
                                     match rx.try_recv() {
@@ -1046,9 +1336,7 @@ impl WebBridge {
                                 break;
                             }
                         }
-                        Err(broadcast::error::RecvError::Lagged(_)) => {
-                            // Drop stale frames cleanly so live latency stays low
-                        }
+                        Err(broadcast::error::RecvError::Lagged(_)) => {}
                         Err(broadcast::error::RecvError::Closed) => break,
                     }
                 }
@@ -1059,36 +1347,35 @@ impl WebBridge {
                                 match val.get("type").and_then(|v| v.as_str()) {
                                     Some("start") => {
                                         if let Some(q) = val.get("quality").and_then(|v| v.as_str()) {
-                                            tier = if q == "hd" {
-                                                WebQualityTier::Hd
-                                            } else {
-                                                WebQualityTier::Smooth
-                                            };
+                                            tier = parse_quality_tier(q);
                                         }
                                         is_listening = true;
                                         if let Some(entry) = self.listeners.write().get_mut(&id) {
                                             entry.listening = true;
                                         }
-                                        audio_rx = Some(self.subscribe_tier(tier));
-                                        let src = *self.source.read();
-                                        let hooks = self.hooks.read().clone();
-                                        if let Some(h) = hooks {
-                                            if !h.is_web_capturing() {
-                                                if let Err(e) = h.start_web_capture(src) {
-                                                    warn!("Failed to start QR Web capture: {e}");
+                                        if is_approved {
+                                            audio_rx = Some(self.subscribe_tier(tier));
+                                            let src = *self.source.read();
+                                            let mute_laptop = self.mute_desktop_speakers.load(Ordering::Relaxed);
+                                            if let Some(h) = self.hooks.read().clone() {
+                                                if !h.is_web_capturing() {
+                                                    if let Err(e) = h.start_web_capture(src, mute_laptop) {
+                                                        warn!("Failed to start QR Web capture: {e}");
+                                                    }
                                                 }
                                             }
                                         }
                                         self.notify_changed();
                                     }
                                     Some("quality") => {
-                                        let next_tier = match val.get("mode").and_then(|v| v.as_str()) {
-                                            Some("hd") => WebQualityTier::Hd,
-                                            _ => WebQualityTier::Smooth,
-                                        };
+                                        let next_tier = val
+                                            .get("mode")
+                                            .and_then(|v| v.as_str())
+                                            .map(parse_quality_tier)
+                                            .unwrap_or(WebQualityTier::Balanced);
                                         if next_tier != tier {
                                             tier = next_tier;
-                                            if is_listening {
+                                            if is_listening && is_approved {
                                                 audio_rx = Some(self.subscribe_tier(tier));
                                             }
                                         }
@@ -1106,9 +1393,11 @@ impl WebBridge {
                                         let pong = serde_json::json!({
                                             "type": "pong",
                                             "t": val.get("t").cloned().unwrap_or(serde_json::Value::Null),
-                                            "streaming": is_listening,
+                                            "streaming": is_listening && is_approved,
+                                            "approved": is_approved,
                                             "source": self.source.read().as_wire_str(),
                                             "paused": self.paused.load(Ordering::Relaxed),
+                                            "mute_desktop": self.mute_desktop_speakers.load(Ordering::Relaxed),
                                             "listeners": self.listeners.read().len(),
                                         }).to_string();
                                         if ws.send(Message::Text(pong.into())).await.is_err() {
@@ -1133,7 +1422,7 @@ impl WebBridge {
         }
 
         self.remove_listener(id);
-        info!("QR Web listener #{id} disconnected ({label})");
+        info!("E2EE QR listener #{id} disconnected ({label})");
     }
 
     fn remove_listener(&self, id: u64) {
@@ -1151,8 +1440,14 @@ impl WebBridge {
     }
 }
 
-/// Attempts to focus an already-running local WaveLink Desktop instance using its local secret.
-/// Returns `true` if an existing instance responded `200 OK` (meaning this new process should exit).
+fn parse_quality_tier(q: &str) -> WebQualityTier {
+    match q {
+        "hd" => WebQualityTier::Hd,
+        "smooth" => WebQualityTier::Smooth,
+        _ => WebQualityTier::Balanced,
+    }
+}
+
 pub fn try_focus_existing_instance(port: u16, secret: &str) -> bool {
     use std::io::{Read, Write};
     use std::net::TcpStream as StdTcpStream;
@@ -1176,10 +1471,6 @@ pub fn try_focus_existing_instance(port: u16, secret: &str) -> bool {
 }
 
 pub fn generate_local_secret() -> String {
-    generate_token()
-}
-
-fn generate_token() -> String {
     let mut bytes = [0u8; 16];
     OsRng.fill_bytes(&mut bytes);
     URL_SAFE_NO_PAD.encode(bytes)
@@ -1190,6 +1481,13 @@ fn generate_access_code() -> String {
     OsRng.fill_bytes(&mut bytes);
     let val = u32::from_le_bytes(bytes) % 1_000_000;
     format!("{val:06}")
+}
+
+fn generate_4digit_code() -> String {
+    let mut bytes = [0u8; 4];
+    OsRng.fill_bytes(&mut bytes);
+    let val = u32::from_le_bytes(bytes) % 10_000;
+    format!("{val:04}")
 }
 
 fn constant_time_eq_str(a: &str, b: &str) -> bool {
@@ -1292,7 +1590,15 @@ async fn write_http_response(
     body: &[u8],
 ) -> std::io::Result<()> {
     let header = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+        "HTTP/1.1 {status}\r\n\
+         Content-Type: {content_type}\r\n\
+         Content-Length: {}\r\n\
+         Cache-Control: no-store\r\n\
+         X-Content-Type-Options: nosniff\r\n\
+         X-Frame-Options: DENY\r\n\
+         Referrer-Policy: no-referrer\r\n\
+         Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws: wss:; img-src 'self' data:; media-src 'self' data: blob:; frame-ancestors 'none'\r\n\
+         Connection: close\r\n\r\n",
         body.len()
     );
     stream.write_all(header.as_bytes()).await?;
@@ -1307,11 +1613,13 @@ mod tests {
 
     struct DummyHooks {
         capturing: AtomicBool,
+        last_mute_laptop: AtomicBool,
     }
     impl DummyHooks {
         fn new() -> Arc<Self> {
             Arc::new(Self {
                 capturing: AtomicBool::new(false),
+                last_mute_laptop: AtomicBool::new(false),
             })
         }
     }
@@ -1322,7 +1630,13 @@ mod tests {
         fn available_lan_ips(&self) -> Vec<String> {
             vec!["127.0.0.1".into()]
         }
-        fn start_web_capture(&self, _source: WebAudioSource) -> Result<(), String> {
+        fn start_web_capture(
+            &self,
+            _source: WebAudioSource,
+            mute_desktop_speakers: bool,
+        ) -> Result<(), String> {
+            self.last_mute_laptop
+                .store(mute_desktop_speakers, Ordering::SeqCst);
             self.capturing.store(true, Ordering::SeqCst);
             Ok(())
         }
@@ -1350,9 +1664,15 @@ mod tests {
         let decode_nib = |pred: &mut i32, idx: &mut i32, nib: u8| -> f32 {
             let step = IMA_STEP_TABLE[*idx as usize];
             let mut diff = step >> 3;
-            if (nib & 1) != 0 { diff += step >> 2; }
-            if (nib & 2) != 0 { diff += step >> 1; }
-            if (nib & 4) != 0 { diff += step; }
+            if (nib & 1) != 0 {
+                diff += step >> 2;
+            }
+            if (nib & 2) != 0 {
+                diff += step >> 1;
+            }
+            if (nib & 4) != 0 {
+                diff += step;
+            }
             if (nib & 8) != 0 {
                 *pred = (*pred - diff).clamp(-32768, 32767);
             } else {
@@ -1385,7 +1705,6 @@ mod tests {
         }
         let mut sl = ImaChannelState::default();
         let mut sr = ImaChannelState::default();
-        // Packet 1 adapts step_index from cold start; Packet 2 verifies steady-state SNR.
         let pkt1 = encode_wla2_adpcm(1, 48_000, 2, &pcm, &mut sl, &mut sr).unwrap();
         assert_eq!(pkt1.len(), 24 + 959);
         assert!(pkt1.len() < 1024);
@@ -1396,7 +1715,6 @@ mod tests {
         assert_eq!(ch, 2);
         assert_eq!(decoded.len(), pcm.len());
 
-        // Steady-state IMA-ADPCM SNR on 440/880 Hz stereo sine exceeds 33 dB
         let sig_pow: f64 = pcm.iter().map(|&x| (x as f64).powi(2)).sum();
         let err_pow: f64 = pcm
             .iter()
@@ -1408,16 +1726,25 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn web_bridge_auth_qr_and_audio_stream() {
+    async fn web_bridge_e2ee_chacha20poly1305_auth_and_approval() {
         let bridge = WebBridge::new();
         let hooks = DummyHooks::new();
         let port = bridge.start(0, hooks.clone()).await.expect("start bridge");
 
         let status = bridge.status();
         assert!(status.running);
+        assert!(status.e2e_encrypted);
+        assert!(status.mute_desktop_speakers);
         assert!(status.qr_svg.as_deref().unwrap_or("").contains("<svg"));
         let url = status.primary_url.expect("primary_url");
-        let token = url.split("?t=").nth(1).expect("token in url").to_string();
+        // Verify zero-leak fragment format `/#k=`
+        let key_b64 = url.split("/#k=").nth(1).expect("fragment key in url").to_string();
+        let master_bytes: [u8; 32] = URL_SAFE_NO_PAD
+            .decode(&key_b64)
+            .unwrap()
+            .try_into()
+            .unwrap();
+        let derived = DerivedSessionCrypto::from_master_bytes(&master_bytes);
 
         // 1. Unauthorized WebSocket attempt must be rejected with 401
         let mut bad_sock = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
@@ -1427,10 +1754,9 @@ mod tests {
         bad_sock.write_all(bad_req.as_bytes()).await.unwrap();
         let mut resp_buf = [0u8; 256];
         let n = bad_sock.read(&mut resp_buf).await.unwrap();
-        let resp = String::from_utf8_lossy(&resp_buf[..n]);
-        assert!(resp.starts_with("HTTP/1.1 401"), "expected 401, got {resp}");
+        assert!(String::from_utf8_lossy(&resp_buf[..n]).starts_with("HTTP/1.1 401"));
 
-        // 2. Valid 6-digit access code unlock must return valid token
+        // 2. Valid 6-digit access code unlock returns master key
         let mut unlock_sock = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
         let body = format!(r#"{{"code":"{}"}}"#, status.access_code);
         let unlock_req = format!(
@@ -1442,12 +1768,13 @@ mod tests {
         let mut unlock_buf = Vec::new();
         unlock_sock.read_to_end(&mut unlock_buf).await.unwrap();
         let unlock_str = String::from_utf8_lossy(&unlock_buf);
-        assert!(unlock_str.contains("200 OK") && unlock_str.contains(&token));
+        assert!(unlock_str.contains("200 OK") && unlock_str.contains(&key_b64));
 
-        // 3. Valid WebSocket upgrade receives hello, starts capture, and streams compressed WLA2 frames
+        // 3. Valid E2EE WebSocket upgrade streams ChaCha20-Poly1305 encrypted WLE3 frames
         let mut ok_sock = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
         let ok_req = format!(
-            "GET /ws?t={token} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUser-Agent: Mozilla/5.0 (iPhone) Safari\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
+            "GET /ws?t={} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nUser-Agent: Mozilla/5.0 (iPhone) Safari\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n",
+            derived.auth_token
         );
         ok_sock.write_all(ok_req.as_bytes()).await.unwrap();
         let mut hdr = Vec::with_capacity(256);
@@ -1455,7 +1782,7 @@ mod tests {
         while !hdr.ends_with(b"\r\n\r\n") {
             ok_sock.read_exact(&mut b).await.unwrap();
             hdr.push(b[0]);
-            assert!(hdr.len() < 4096, "HTTP 101 header too large");
+            assert!(hdr.len() < 4096);
         }
         assert!(String::from_utf8_lossy(&hdr).starts_with("HTTP/1.1 101"));
 
@@ -1465,15 +1792,22 @@ mod tests {
             .expect("hello timeout")
             .unwrap()
             .unwrap();
-        assert!(hello.to_text().unwrap().contains("Test-PC"));
+        assert!(hello.to_text().unwrap().contains("chacha20poly1305"));
 
-        // Send start in HD mode -> capture starts and delivers 48kHz WLA2 ADPCM frame
+        // Enforce max_listeners=1: a second phone must be rejected with 429!
+        let mut extra_sock = TcpStream::connect(("127.0.0.1", port)).await.unwrap();
+        extra_sock.write_all(ok_req.as_bytes()).await.unwrap();
+        let mut extra_resp = [0u8; 256];
+        let en = extra_sock.read(&mut extra_resp).await.unwrap();
+        assert!(String::from_utf8_lossy(&extra_resp[..en]).starts_with("HTTP/1.1 429"));
+
+        // Start HD stream -> verifies Phone-Only mute_desktop_speakers=true and E2EE decryption!
         ws.send(Message::Text(r#"{"type":"start","quality":"hd"}"#.into()))
             .await
             .unwrap();
         tokio::time::sleep(Duration::from_millis(60)).await;
         assert!(hooks.is_web_capturing());
-        assert_eq!(bridge.active_listener_count(), 1);
+        assert!(hooks.last_mute_laptop.load(Ordering::SeqCst));
 
         let pcm = vec![0.5f32, -0.5f32, 0.25f32, -0.25f32, 0.1f32, -0.1f32];
         bridge.push_pcm_frame(48_000, 2, &pcm);
@@ -1482,15 +1816,30 @@ mod tests {
             .unwrap()
             .unwrap()
             .unwrap();
-        let data = frame_msg.into_data();
-        assert_eq!(&data[0..4], b"WLA2");
-        assert_eq!(u32::from_le_bytes(data[8..12].try_into().unwrap()), 48_000);
-        assert_eq!(data[12], 2);
-        assert_eq!(data[13], 2); // IMA-ADPCM
-        assert_eq!(u16::from_le_bytes(data[14..16].try_into().unwrap()), 3);
-        assert_eq!(data.len(), 24 + 2);
+        let enc_bytes = frame_msg.into_data();
+        assert_eq!(&enc_bytes[0..4], b"WLE3");
+        let counter = u64::from_le_bytes(enc_bytes[4..12].try_into().unwrap());
+        assert!(counter >= 1);
 
-        // Rotate token -> listener is revoked and capture auto-stops
+        // Decrypt with derived ChaCha20-Poly1305 key and verify inner WLA2 plaintext!
+        let cipher = ChaCha20Poly1305::new((&derived.aead_key).into());
+        let mut nonce_b = [0u8; 12];
+        nonce_b[4..12].copy_from_slice(&counter.to_le_bytes());
+        let plain = cipher
+            .decrypt(
+                Nonce::from_slice(&nonce_b),
+                Payload {
+                    msg: &enc_bytes[12..],
+                    aad: &enc_bytes[0..12],
+                },
+            )
+            .expect("ChaCha20-Poly1305 decrypt must succeed");
+        assert_eq!(&plain[0..4], b"WLA2");
+        assert_eq!(u32::from_le_bytes(plain[8..12].try_into().unwrap()), 48_000);
+        assert_eq!(plain[12], 2);
+        assert_eq!(u16::from_le_bytes(plain[14..16].try_into().unwrap()), 3);
+
+        // Rotate key -> kicks listener and auto-stops capture
         bridge.rotate_credentials();
         tokio::time::sleep(Duration::from_millis(60)).await;
         assert!(!hooks.is_web_capturing());

@@ -173,6 +173,8 @@ export interface WebListenerInfo {
   label: string;
   ip: string;
   listening: boolean;
+  approved: boolean;
+  verify_code: string;
   connected_secs: number;
 }
 
@@ -181,6 +183,10 @@ export interface WebBridgeStatus {
   running: boolean;
   port: number;
   source: WebAudioSource;
+  mute_desktop_speakers: boolean;
+  require_approval: boolean;
+  max_listeners: number;
+  e2e_encrypted: boolean;
   streaming: boolean;
   paused: boolean;
   volume: number;

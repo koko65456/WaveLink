@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to build & publish (e.g. v0.2.1)"
+        description: "Release tag to build & publish (e.g. v0.3.0)"
         required: true
-        default: "v0.2.1"
+        default: "v0.3.0"
 
 permissions:
   contents: write
@@ -60,7 +60,7 @@ jobs:
       - name: Create portable Linux tar.gz archive
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$TAG" != v* ]]; then TAG="${{ github.event.inputs.tag || 'v0.2.1' }}"; fi
+          if [[ "$TAG" != v* ]]; then TAG="${{ github.event.inputs.tag || 'v0.3.0' }}"; fi
           mkdir -p dist-artifacts/wavelink-linux-x86_64/icons
           cp target/release/wavelink-desktop dist-artifacts/wavelink-linux-x86_64/wavelink
           chmod 755 dist-artifacts/wavelink-linux-x86_64/wavelink
@@ -246,7 +246,7 @@ jobs:
       - name: Stage Android APK
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$TAG" != v* ]]; then TAG="${{ github.event.inputs.tag || 'v0.2.1' }}"; fi
+          if [[ "$TAG" != v* ]]; then TAG="${{ github.event.inputs.tag || 'v0.3.0' }}"; fi
           mkdir -p dist-artifacts
           cp android/app/build/outputs/apk/debug/app-debug.apk "dist-artifacts/WaveLink-${TAG}-android.apk"
           ls -lh dist-artifacts/
@@ -279,7 +279,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$TAG" != v* ]]; then TAG="${{ github.event.inputs.tag || 'v0.2.1' }}"; fi
+          if [[ "$TAG" != v* ]]; then TAG="${{ github.event.inputs.tag || 'v0.3.0' }}"; fi
           if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" all-artifacts/* --clobber -R "$GITHUB_REPOSITORY"
           else

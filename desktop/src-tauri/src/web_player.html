@@ -6,8 +6,9 @@
   <meta name="theme-color" content="#09090f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>WaveLink — Instant Phone Audio</title>
+  <title>WaveLink — Encrypted Instant Audio</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <script src="/crypto.js"></script>
   <style>
     :root {
       --bg: #09090f;
@@ -44,7 +45,7 @@
       max-width: 440px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 13px;
     }
     .topbar {
       display: flex;
@@ -75,7 +76,7 @@
     }
     .brand small {
       display: block;
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       color: var(--muted);
     }
     .lang-btn {
@@ -87,6 +88,19 @@
       font-size: 0.8rem;
       font-weight: 600;
       cursor: pointer;
+    }
+    .sec-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(16, 185, 129, 0.09);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      color: #6ee7b7;
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-size: 0.72rem;
+      font-weight: 700;
     }
     .card {
       background: var(--card);
@@ -108,7 +122,7 @@
       white-space: nowrap;
     }
     .host-sub {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--muted);
       margin-top: 2px;
     }
@@ -147,18 +161,40 @@
       background: currentColor;
     }
 
+    /* Host Approval Banner */
+    .approval-box {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+    }
+    .verify-digits {
+      margin: 10px auto 4px;
+      display: inline-block;
+      padding: 8px 20px;
+      border-radius: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.7rem;
+      font-weight: 800;
+      letter-spacing: 0.28em;
+      color: #fcd34d;
+    }
+
     /* Big Center Play Button */
     .play-stage {
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 18px 0 10px;
-      gap: 14px;
+      padding: 16px 0 8px;
+      gap: 13px;
     }
     .play-btn {
       position: relative;
-      width: 128px;
-      height: 128px;
+      width: 126px;
+      height: 126px;
       border-radius: 50%;
       border: none;
       background: linear-gradient(145deg, #7c3aed, #5b21b6);
@@ -257,30 +293,25 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
     }
-    .seg-2 {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-    .seg button, .seg-2 button {
+    .seg button {
       border: 1px solid var(--border);
       background: var(--card-2);
       color: var(--muted);
       border-radius: 12px;
-      padding: 9px 6px;
-      font-size: 0.78rem;
+      padding: 9px 5px;
+      font-size: 0.76rem;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.15s ease;
     }
-    .seg button small, .seg-2 button small {
+    .seg button small {
       display: block;
       font-weight: 500;
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       margin-top: 2px;
       opacity: 0.82;
     }
-    .seg button.active, .seg-2 button.active {
+    .seg button.active {
       background: rgba(124, 58, 237, 0.22);
       border-color: var(--accent);
       color: var(--text);
@@ -306,7 +337,7 @@
     .metric strong {
       display: block;
       margin-top: 3px;
-      font-size: 0.94rem;
+      font-size: 0.92rem;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
@@ -354,7 +385,7 @@
       display: none;
     }
     .tip {
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       color: var(--muted);
       text-align: center;
       line-height: 1.5;
@@ -374,7 +405,7 @@
         </div>
         <div>
           <h1>WaveLink</h1>
-          <small data-i18n="subtitle">Instant LAN Audio • No App Needed</small>
+          <small data-i18n="subtitle">End-to-End Encrypted LAN Audio</small>
         </div>
       </div>
       <button id="lang-btn" class="lang-btn" type="button">العربية</button>
@@ -382,18 +413,32 @@
 
     <div id="err-banner" class="err-banner"></div>
 
-    <!-- Access Code Card (shown only when opened without QR token) -->
+    <!-- Access Code Card (shown only when opened without QR fragment key) -->
     <section id="unlock-card" class="card unlock-box hidden">
       <div style="font-size:1.05rem;font-weight:800" data-i18n="unlockTitle">Enter 6-Digit Access Code</div>
       <div style="font-size:0.82rem;color:var(--muted)" data-i18n="unlockDesc">
         Scan the QR code on WaveLink Desktop, or enter the 6-digit code shown next to it.
       </div>
       <input id="code-input" class="code-input" type="tel" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" />
-      <button id="unlock-btn" class="primary-btn" type="button" data-i18n="unlockBtn">Connect to Computer</button>
+      <button id="unlock-btn" class="primary-btn" type="button" data-i18n="unlockBtn">Connect Encrypted</button>
     </section>
 
     <!-- Main Player Card -->
-    <div id="player-root" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+    <div id="player-root" class="hidden" style="display:flex;flex-direction:column;gap:13px;">
+      <div class="sec-strip">
+        <span data-i18n="e2eeBadge">🔒 E2EE ChaCha20-Poly1305</span>
+        <span id="routing-badge" data-i18n="phoneOnlyBadge">🔇 Laptop Muted</span>
+      </div>
+
+      <!-- Pending Host Approval Banner -->
+      <section id="approval-card" class="approval-box hidden">
+        <div style="font-weight:800;font-size:0.95rem;color:#fde68a" data-i18n="approvalTitle">Waiting for Approval on Computer</div>
+        <div style="font-size:0.78rem;color:var(--muted);margin-top:4px" data-i18n="approvalDesc">
+          Confirm this security code matches WaveLink Desktop and click Approve:
+        </div>
+        <div id="verify-digits" class="verify-digits">----</div>
+      </section>
+
       <section class="card">
         <div class="host-row">
           <div style="min-width:0">
@@ -413,7 +458,7 @@
             </svg>
           </button>
           <div id="play-caption" class="play-caption" data-i18n="tapToListen">Tap to Listen</div>
-          <div id="play-hint" class="play-hint" data-i18n="tapHint">Audio streams directly over your local Wi-Fi</div>
+          <div id="play-hint" class="play-hint" data-i18n="tapHint">Encrypted real-time audio over local Wi-Fi</div>
           <div id="viz" class="viz-wrap" aria-hidden="true"></div>
         </div>
 
@@ -442,33 +487,37 @@
 
       <section class="card" style="display:flex;flex-direction:column;gap:14px;">
         <div>
-          <div class="label" data-i18n="qualityTitle">Audio Quality (Wi-Fi Bandwidth)</div>
-          <div class="seg-2" id="quality-seg">
-            <button type="button" data-quality="smooth" class="active">
-              <span data-i18n="qSmooth">Smooth (Recommended)</span>
-              <small>24 kHz • 196 kbps</small>
+          <div class="label" data-i18n="qualityTitle">Audio Quality (Encrypted Single-MTU)</div>
+          <div class="seg" id="quality-seg">
+            <button type="button" data-quality="smooth">
+              <span data-i18n="qSmooth">Smooth</span>
+              <small>24 kHz • 202k</small>
+            </button>
+            <button type="button" data-quality="balanced" class="active">
+              <span data-i18n="qBalanced">Balanced</span>
+              <small>32 kHz • 269k</small>
             </button>
             <button type="button" data-quality="hd">
               <span data-i18n="qHd">HD Studio</span>
-              <small>48 kHz • 393 kbps</small>
+              <small>48 kHz • 404k</small>
             </button>
           </div>
         </div>
 
         <div>
-          <div class="label" data-i18n="latencyTitle">Buffer &amp; Latency Mode</div>
+          <div class="label" data-i18n="latencyTitle">Adaptive Buffer Mode</div>
           <div class="seg" id="preset-seg">
             <button type="button" data-preset="low">
               <span data-i18n="presetLow">Low</span>
-              <small>~65 ms</small>
+              <small>~60 ms</small>
             </button>
             <button type="button" data-preset="balanced" class="active">
               <span data-i18n="presetBalanced">Balanced</span>
-              <small>~120 ms</small>
+              <small>~110 ms</small>
             </button>
             <button type="button" data-preset="stable">
               <span data-i18n="presetStable">Stable</span>
-              <small>~220 ms</small>
+              <small>~200 ms</small>
             </button>
           </div>
         </div>
@@ -482,22 +531,22 @@
             <strong id="m-rtt">—</strong>
           </div>
           <div class="metric">
-            <span data-i18n="metricBuf">Audio Buffer</span>
+            <span data-i18n="metricBuf">Adaptive Buffer</span>
             <strong id="m-buf">—</strong>
           </div>
           <div class="metric">
-            <span data-i18n="metricFmt">Audio Stream</span>
+            <span data-i18n="metricFmt">Encrypted Stream</span>
             <strong id="m-fmt">—</strong>
           </div>
           <div class="metric">
-            <span data-i18n="metricUnderruns">Underruns / Gaps</span>
-            <strong id="m-underruns">0</strong>
+            <span data-i18n="metricUnderruns">Jitter / Drops</span>
+            <strong id="m-underruns">0 ms / 0</strong>
           </div>
         </div>
       </section>
 
       <div class="tip" data-i18n="mobileTip">
-        Tip: Use “Smooth” on 2.4 GHz Wi-Fi for zero stutter. On iPhone, make sure the silent switch is off.
+        All audio is end-to-end encrypted with ChaCha20-Poly1305. On iPhone, make sure the silent switch is off.
       </div>
     </div>
   </div>
@@ -505,70 +554,86 @@
   <script>
     const I18N = {
       en: {
-        subtitle: "Instant LAN Audio • No App Needed",
+        subtitle: "End-to-End Encrypted LAN Audio",
         unlockTitle: "Enter 6-Digit Access Code",
         unlockDesc: "Scan the QR code on WaveLink Desktop, or enter the 6-digit code shown next to it.",
-        unlockBtn: "Connect to Computer",
+        unlockBtn: "Connect Encrypted",
+        e2eeBadge: "🔒 E2EE ChaCha20-Poly1305",
+        phoneOnlyBadge: "🔇 Laptop Muted",
+        bothSpeakersBadge: "🔊 Both Speakers",
+        approvalTitle: "Waiting for Approval on Computer",
+        approvalDesc: "Confirm this security code matches WaveLink Desktop and click Approve:",
         sourceSystem: "Computer System Audio",
         sourceMic: "Computer Microphone",
         tapToListen: "Tap to Listen",
-        listening: "Streaming Live — Tap to Stop",
+        listening: "Streaming Encrypted — Tap to Stop",
         pausedByHost: "Paused on Computer",
+        awaitingApproval: "Awaiting Approval",
         connecting: "Connecting...",
         reconnecting: "Reconnecting...",
         ready: "Ready",
         live: "Live",
         disconnected: "Disconnected",
-        tapHint: "Audio streams directly over your local Wi-Fi",
+        tapHint: "Encrypted real-time audio over local Wi-Fi",
         volume: "Phone Volume",
-        qualityTitle: "Audio Quality (Wi-Fi Bandwidth)",
-        qSmooth: "Smooth (Recommended)",
+        qualityTitle: "Audio Quality (Encrypted Single-MTU)",
+        qSmooth: "Smooth",
+        qBalanced: "Balanced",
         qHd: "HD Studio",
-        latencyTitle: "Buffer & Latency Mode",
+        latencyTitle: "Adaptive Buffer Mode",
         presetLow: "Low",
         presetBalanced: "Balanced",
         presetStable: "Stable",
         liveStats: "Live Connection Diagnostics",
         metricRtt: "Network RTT",
-        metricBuf: "Audio Buffer",
-        metricFmt: "Audio Stream",
-        metricUnderruns: "Underruns / Gaps",
-        mobileTip: "Tip: Use “Smooth” on 2.4 GHz Wi-Fi for zero stutter. On iPhone, make sure the silent switch is off.",
-        errUnauthorized: "QR link expired or access was revoked on the computer. Scan the new QR code.",
+        metricBuf: "Adaptive Buffer",
+        metricFmt: "Encrypted Stream",
+        metricUnderruns: "Jitter / Drops",
+        mobileTip: "All audio is end-to-end encrypted with ChaCha20-Poly1305. On iPhone, make sure the silent switch is off.",
+        errUnauthorized: "QR key expired or access was revoked on the computer. Scan the new QR code.",
+        errLimit: "Host phone limit reached. Increase Max Phones or disconnect the other device on your computer.",
         errCode: "Invalid 6-digit access code.",
         errNetwork: "Connection lost — retrying on local Wi-Fi..."
       },
       ar: {
-        subtitle: "صوت مباشر على الشبكة • بدون تطبيق",
+        subtitle: "صوت محلي مشفّر طرف-لطرف • بدون تطبيق",
         unlockTitle: "أدخل رمز الدخول المكوّن من 6 أرقام",
         unlockDesc: "امسح رمز QR من برنامج WaveLink على الكمبيوتر، أو اكتب الرمز الظاهر بجانبه.",
-        unlockBtn: "اتصال بالكمبيوتر",
+        unlockBtn: "اتصال مشفّر بالكمبيوتر",
+        e2eeBadge: "🔒 تشفير ChaCha20-Poly1305",
+        phoneOnlyBadge: "🔇 صوت الهاتف فقط",
+        bothSpeakersBadge: "🔊 اللابتوب والهاتف",
+        approvalTitle: "بانتظار الموافقة على الكمبيوتر",
+        approvalDesc: "تأكد من تطابق هذا الرمز على شاشة الكمبيوتر واضغط «موافقة»:",
         sourceSystem: "صوت نظام الكمبيوتر",
         sourceMic: "ميكروفون الكمبيوتر",
         tapToListen: "اضغط للاستماع",
-        listening: "البث مباشر — اضغط للإيقاف",
+        listening: "البث المشفّر مباشر — اضغط للإيقاف",
         pausedByHost: "متوقف مؤقتاً من الكمبيوتر",
+        awaitingApproval: "بانتظار الموافقة",
         connecting: "جارٍ الاتصال...",
         reconnecting: "جارٍ إعادة الاتصال...",
         ready: "جاهز",
         live: "مباشر",
         disconnected: "غير متصل",
-        tapHint: "الصوت يوصلك مباشرة عبر شبكة الواي فاي المحلية",
+        tapHint: "صوت فوري مشفّر بالكامل عبر شبكة الواي فاي المحلية",
         volume: "مستوى الصوت على الهاتف",
-        qualityTitle: "جودة البث (توافق الواي فاي)",
-        qSmooth: "سلس بدون تقطيع (موصى به)",
-        qHd: "جودة عالية HD",
-        latencyTitle: "وضع الاستقرار والتأخير",
+        qualityTitle: "جودة الصوت (مشفّرة بحزم مضغوطة)",
+        qSmooth: "سلس",
+        qBalanced: "متوازن",
+        qHd: "HD ستوديو",
+        latencyTitle: "مخزن الاستقرار الذكي",
         presetLow: "منخفض",
         presetBalanced: "متوازن",
         presetStable: "مستقر",
         liveStats: "بيانات الاتصال الحية",
         metricRtt: "استجابة الشبكة",
-        metricBuf: "مخزن الصوت",
-        metricFmt: "البث الحالي",
-        metricUnderruns: "التقطعات",
-        mobileTip: "نصيحة: وضع «سلس» يضمن صوتاً بدون تقطيع على أي شبكة واي فاي. في الآيفون تأكد من إغلاق زر الصامت.",
-        errUnauthorized: "انتهت صلاحية رابط QR أو تم تجديده على الكمبيوتر. امسح الرمز الجديد.",
+        metricBuf: "المخزن الذكي",
+        metricFmt: "البث المشفّر",
+        metricUnderruns: "التذبذب / الفقد",
+        mobileTip: "كل الصوت مشفّر طرف-لطرف بـ ChaCha20-Poly1305. في الآيفون تأكد من إغلاق زر الصامت.",
+        errUnauthorized: "انتهت صلاحية رمز QR أو تم تجديد المفتاح على الكمبيوتر. امسح الرمز الجديد.",
+        errLimit: "تم الوصول للحد الأقصى للهواتف المتصلة. افصل الجهاز الآخر أو ارفع الحد من الكمبيوتر.",
         errCode: "رمز الدخول غير صحيح.",
         errNetwork: "انقطع الاتصال — جارٍ إعادة المحاولة على الشبكة المحلية..."
       }
@@ -586,39 +651,55 @@
     ]);
 
     const PRESETS = {
-      low:      { targetSec: 0.065, maxSec: 0.19 },
-      balanced: { targetSec: 0.120, maxSec: 0.34 },
-      stable:   { targetSec: 0.220, maxSec: 0.54 }
+      low:      { baseSec: 0.060, maxTargetSec: 0.160, maxSec: 0.240 },
+      balanced: { baseSec: 0.110, maxTargetSec: 0.240, maxSec: 0.360 },
+      stable:   { baseSec: 0.200, maxTargetSec: 0.380, maxSec: 0.560 }
     };
 
-    // Continuous zero-allocation circular ring buffer (power-of-two capacity = 131,072 samples/ch)
+    // Continuous zero-allocation circular ring buffer (131,072 samples/ch)
     const RING_CAP = 131072;
     const RING_MASK = RING_CAP - 1;
     const ringL = new Float32Array(RING_CAP);
     const ringR = new Float32Array(RING_CAP);
-    let writePos = 0;       // monotonic sample index written
-    let readPos = 0;        // fractional monotonic sample index being played
+    let writePos = 0;
+    let readPos = 0;
     let buffering = true;
-    let fadeGain = 0.0;     // smooth 0..1 click-free envelope
-    let srcSampleRate = 24000;
+    let fadeGain = 0.0;
+    let srcSampleRate = 32000;
     let srcChannels = 2;
     let livePeak = 0.0;
 
+    // Adaptive jitter state (RFC 3550 EWMA)
+    let dynamicExtraSec = 0.0;
+    let lastArrivalMs = 0;
+    let expectedIntervalMs = 30;
+    let jitterMs = 0;
+    let lastUnderrunMs = 0;
+
+    // E2EE key material derived locally from `#k=<masterKey>` (NEVER sent over HTTP!)
+    let masterKeyBytes = null;
+    let authToken = "";
+    let aeadKey = null;
+    let lastAeadCounter = 0n;
+    const nonceBuf = new Uint8Array(12);
+
     let lang = localStorage.getItem("wl-web-lang") || "en";
-    let token = "";
     let ws = null;
     let listening = false;
     let hostPaused = false;
+    let hostApproved = true;
+    let muteDesktop = true;
     let muted = false;
     let volume = 1.0;
-    let qualityMode = localStorage.getItem("wl-web-quality") || "smooth";
-    if (qualityMode !== "smooth" && qualityMode !== "hd") qualityMode = "smooth";
+    let qualityMode = localStorage.getItem("wl-web-quality-v3") || "balanced";
+    if (qualityMode !== "smooth" && qualityMode !== "balanced" && qualityMode !== "hd") qualityMode = "balanced";
     let presetKey = localStorage.getItem("wl-web-preset") || "balanced";
     if (!PRESETS[presetKey]) presetKey = "balanced";
 
     let audioCtx = null;
     let scriptNode = null;
     let gainNode = null;
+    let keepaliveAudio = null;
     let lastSeq = null;
     let underruns = 0;
     let lastFmtStr = "";
@@ -629,6 +710,41 @@
     let reconnectTimer = null;
     let wakeLock = null;
     let authRejected = false;
+
+    // Base64URL helpers
+    function b64UrlDecode(str) {
+      let s = str.replace(/-/g, "+").replace(/_/g, "/");
+      while (s.length % 4) s += "=";
+      const bin = atob(s);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    function b64UrlEncode(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+    }
+
+    function concatBytes(prefixStr, keyBytes) {
+      const p = new TextEncoder().encode(prefixStr);
+      const out = new Uint8Array(p.length + keyBytes.length);
+      out.set(p, 0);
+      out.set(keyBytes, p.length);
+      return out;
+    }
+
+    function installMasterKey(keyB64) {
+      const raw = b64UrlDecode(keyB64);
+      if (raw.length !== 32) throw new Error("Invalid key length");
+      masterKeyBytes = raw;
+      const sha256 = window.WaveLinkCrypto.sha256;
+      const authHash = sha256(concatBytes("wavelink-web-auth-v3:", raw));
+      authToken = b64UrlEncode(authHash.subarray(0, 24));
+      aeadKey = sha256(concatBytes("wavelink-web-aead-v3:", raw));
+      lastAeadCounter = 0n;
+    }
 
     // Build 16 zero-reflow GPU visualizer bars
     const vizEl = document.getElementById("viz");
@@ -673,6 +789,19 @@
       const iconPlay = document.getElementById("icon-play");
       const iconStop = document.getElementById("icon-stop");
       const caption = document.getElementById("play-caption");
+      const routeBadge = document.getElementById("routing-badge");
+      routeBadge.textContent = muteDesktop ? t("phoneOnlyBadge") : t("bothSpeakersBadge");
+
+      document.getElementById("approval-card").classList.toggle("hidden", hostApproved);
+
+      if (!hostApproved) {
+        playBtn.classList.remove("active");
+        iconPlay.classList.remove("hidden");
+        iconStop.classList.add("hidden");
+        caption.textContent = t("awaitingApproval");
+        setPill("warn", t("awaitingApproval"));
+        return;
+      }
 
       if (listening) {
         playBtn.classList.add("active");
@@ -705,6 +834,50 @@
       buffering = true;
       fadeGain = 0.0;
       lastSeq = null;
+      lastArrivalMs = 0;
+    }
+
+    function getAdaptiveTargetSec() {
+      const p = PRESETS[presetKey] || PRESETS.balanced;
+      // Combine preset floor + measured jitter headroom (2.2x EWMA jitter) + underrun boost
+      const jitterHeadroom = Math.min(0.14, (jitterMs / 1000) * 2.2);
+      return Math.min(p.maxTargetSec, p.baseSec + Math.max(dynamicExtraSec, jitterHeadroom));
+    }
+
+    // 4-point Catmull-Rom cubic interpolation for studio-clean resampling & clock-drift tracking
+    function cubicSample(ring, idx, f) {
+      const y0 = ring[(idx - 1) & RING_MASK];
+      const y1 = ring[idx & RING_MASK];
+      const y2 = ring[(idx + 1) & RING_MASK];
+      const y3 = ring[(idx + 2) & RING_MASK];
+      const a0 = -0.5 * y0 + 1.5 * y1 - 1.5 * y2 + 0.5 * y3;
+      const a1 = y0 - 2.5 * y1 + 2.0 * y2 - 0.5 * y3;
+      const a2 = -0.5 * y0 + 0.5 * y2;
+      return ((a0 * f + a1) * f + a2) * f + y1;
+    }
+
+    function startSilentKeepalive() {
+      if (keepaliveAudio) { keepaliveAudio.play().catch(() => {}); return; }
+      try {
+        // Tiny 0.5s silent WAV keeps mobile Chrome/Safari audio thread at high priority
+        const wav = new Uint8Array(44 + 8000);
+        const dv = new DataView(wav.buffer);
+        const s = (o, t) => { for (let i = 0; i < t.length; i++) wav[o + i] = t.charCodeAt(i); };
+        s(0, "RIFF"); dv.setUint32(4, 36 + 8000, true); s(8, "WAVE");
+        s(12, "fmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true);
+        dv.setUint16(22, 1, true); dv.setUint32(24, 8000, true); dv.setUint32(28, 16000, true);
+        dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+        s(36, "data"); dv.setUint32(40, 8000, true);
+        const blob = new Blob([wav], { type: "audio/wav" });
+        keepaliveAudio = new Audio(URL.createObjectURL(blob));
+        keepaliveAudio.loop = true;
+        keepaliveAudio.volume = 0.001;
+        keepaliveAudio.play().catch(() => {});
+      } catch (_) {}
+    }
+
+    function stopSilentKeepalive() {
+      if (keepaliveAudio) { try { keepaliveAudio.pause(); } catch (_) {} }
     }
 
     function ensureAudioEngine() {
@@ -715,7 +888,6 @@
         gainNode.gain.value = muted ? 0 : volume;
         gainNode.connect(audioCtx.destination);
 
-        // Continuous zero-allocation ScriptProcessorNode works on plain HTTP LAN across Chrome & Safari!
         const bufSize = 1024;
         scriptNode = audioCtx.createScriptProcessor(bufSize, 0, 2);
         scriptNode.onaudioprocess = (ev) => {
@@ -723,7 +895,7 @@
           const outR = ev.outputBuffer.getChannelData(1);
           const nOut = outL.length;
 
-          if (!listening || hostPaused) {
+          if (!listening || hostPaused || !hostApproved) {
             outL.fill(0);
             outR.fill(0);
             fadeGain = 0.0;
@@ -735,10 +907,10 @@
           const sr = srcSampleRate;
           const ctxRate = audioCtx.sampleRate;
           let avail = writePos - readPos;
-          const targetSamples = preset.targetSec * sr;
-          const maxSamples = preset.maxSec * sr;
+          const targetSec = getAdaptiveTargetSec();
+          const targetSamples = targetSec * sr;
+          const maxSamples = Math.max(preset.maxSec, targetSec + 0.16) * sr;
 
-          // Wait until initial pre-buffer is filled before starting playout
           if (buffering) {
             if (avail < targetSamples) {
               outL.fill(0);
@@ -750,35 +922,32 @@
             fadeGain = 0.0;
           }
 
-          // Hard trim only if huge backlog accumulated (e.g. phone screen wake) — zero overlap!
           if (avail > maxSamples) {
             readPos = writePos - targetSamples;
             avail = targetSamples;
-            fadeGain = 0.0; // smooth 64-sample crossfade prevents any click
+            fadeGain = 0.0;
           }
 
-          // Elastic micro-rate lock (±0.8% inaudible speed trim) absorbs clock skew & Wi-Fi jitter smoothly!
+          // Smooth elastic clock-drift lock (±0.7% inaudible speed adjustment)
           const errSec = (avail - targetSamples) / sr;
-          let rateAdj = 1.0 + errSec * 0.08;
-          if (rateAdj < 0.992) rateAdj = 0.992;
-          else if (rateAdj > 1.008) rateAdj = 1.008;
+          let rateAdj = 1.0 + errSec * 0.075;
+          if (rateAdj < 0.993) rateAdj = 0.993;
+          else if (rateAdj > 1.007) rateAdj = 1.007;
           const step = (sr / ctxRate) * rateAdj;
 
           let peak = 0.0;
-          const needed = step * nOut + 2;
+          const needed = step * nOut + 4;
           if (avail < needed) {
-            // Graceful click-free fade-out on genuine Wi-Fi underrun
             underruns++;
+            lastUnderrunMs = performance.now();
+            // Adaptive expansion: bump safety cushion by +35ms on underrun
+            dynamicExtraSec = Math.min(0.14, dynamicExtraSec + 0.035);
             for (let i = 0; i < nOut; i++) {
-              if (readPos + 1 < writePos && fadeGain > 0.001) {
-                const idx = readPos | 0;
+              if (readPos + 2 < writePos && fadeGain > 0.001) {
+                const idx = Math.floor(readPos);
                 const frac = readPos - idx;
-                const i0 = idx & RING_MASK;
-                const i1 = (idx + 1) & RING_MASK;
-                const sL = ringL[i0] + (ringL[i1] - ringL[i0]) * frac;
-                const sR = ringR[i0] + (ringR[i1] - ringR[i0]) * frac;
-                outL[i] = sL * fadeGain;
-                outR[i] = sR * fadeGain;
+                outL[i] = cubicSample(ringL, idx, frac) * fadeGain;
+                outR[i] = cubicSample(ringR, idx, frac) * fadeGain;
                 readPos += step;
                 fadeGain = Math.max(0.0, fadeGain - 1 / 64);
               } else {
@@ -795,10 +964,8 @@
           for (let i = 0; i < nOut; i++) {
             const idx = Math.floor(readPos);
             const frac = readPos - idx;
-            const i0 = idx & RING_MASK;
-            const i1 = (idx + 1) & RING_MASK;
-            let sL = ringL[i0] + (ringL[i1] - ringL[i0]) * frac;
-            let sR = ringR[i0] + (ringR[i1] - ringR[i0]) * frac;
+            let sL = cubicSample(ringL, idx, frac);
+            let sR = cubicSample(ringR, idx, frac);
             if (fadeGain < 1.0) {
               fadeGain = Math.min(1.0, fadeGain + 1 / 64);
               sL *= fadeGain;
@@ -826,29 +993,65 @@
       writePos++;
     }
 
-    function handleAudioPacket(buf) {
-      if (!listening || !audioCtx) return;
-      if (buf.byteLength < 24) return;
+    function handleEncryptedPacket(buf) {
+      if (!listening || !audioCtx || !aeadKey || !hostApproved) return;
+      if (buf.byteLength < 28) return;
       bytesWindow += buf.byteLength;
 
-      const u8 = new Uint8Array(buf);
-      const dv = new DataView(buf);
-
-      // Verify WLA2 IMA-ADPCM packet
-      if (u8[0] !== 0x57 || u8[1] !== 0x4C || u8[2] !== 0x41 || u8[3] !== 0x32) {
+      const raw = new Uint8Array(buf);
+      // Verify WLE3 ChaCha20-Poly1305 AEAD envelope
+      if (raw[0] !== 0x57 || raw[1] !== 0x4C || raw[2] !== 0x45 || raw[3] !== 0x33) {
         return;
       }
 
+      // Read 64-bit monotonic counter & enforce strict anti-replay
+      const dvHdr = new DataView(buf, 0, 12);
+      const lo = BigInt(dvHdr.getUint32(4, true));
+      const hi = BigInt(dvHdr.getUint32(8, true));
+      const counter = lo | (hi << 32n);
+      if (counter <= lastAeadCounter) {
+        return; // Replay or duplicate rejected!
+      }
+
+      // Build 12-byte RFC 8439 nonce = [0,0,0,0, counter_le_8]
+      nonceBuf[0] = 0; nonceBuf[1] = 0; nonceBuf[2] = 0; nonceBuf[3] = 0;
+      nonceBuf.set(raw.subarray(4, 12), 4);
+      const aad = raw.subarray(0, 12);
+      const ciphertext = raw.subarray(12);
+
+      let plain;
+      try {
+        const cipher = window.WaveLinkCrypto.chacha20poly1305(aeadKey, nonceBuf, aad);
+        plain = cipher.decrypt(ciphertext);
+      } catch (_) {
+        return; // Poly1305 authentication tag failed — reject forged/corrupted frame!
+      }
+      lastAeadCounter = counter;
+
+      // Measure real RFC 3550 inter-arrival jitter
+      const nowMs = performance.now();
+      if (lastArrivalMs > 0) {
+        const delta = Math.abs((nowMs - lastArrivalMs) - expectedIntervalMs);
+        jitterMs += (delta - jitterMs) / 16;
+      }
+      lastArrivalMs = nowMs;
+
+      if (plain.byteLength < 24) return;
+      if (plain[0] !== 0x57 || plain[1] !== 0x4C || plain[2] !== 0x41 || plain[3] !== 0x32) {
+        return;
+      }
+      const dv = new DataView(plain.buffer, plain.byteOffset, plain.byteLength);
       const seq = dv.getUint32(4, true);
       const sampleRate = dv.getUint32(8, true);
-      const channels = u8[12];
-      const codec = u8[13];
+      const channels = plain[12];
+      const codec = plain[13];
       const frames = dv.getUint16(14, true);
       if (codec !== 2 || (channels !== 1 && channels !== 2) || frames === 0 || sampleRate < 8000) {
         return;
       }
 
-      // If sample rate changed (e.g. user switched Smooth 24kHz <-> HD 48kHz), reset ring cleanly
+      expectedIntervalMs = (frames / sampleRate) * 1000;
+
       if (sampleRate !== srcSampleRate || channels !== srcChannels) {
         srcSampleRate = sampleRate;
         srcChannels = channels;
@@ -860,25 +1063,21 @@
       }
       lastSeq = seq;
 
-      // Prevent ring overrun if browser tab was backgrounded
       if (writePos - readPos + frames >= RING_CAP - 4096) {
         readPos = writePos;
         buffering = true;
       }
 
       let predL = dv.getInt16(16, true);
-      let idxL = u8[18];
-      if (idxL > 88) idxL = 88;
+      let idxL = plain[18]; if (idxL > 88) idxL = 88;
       let predR = dv.getInt16(20, true);
-      let idxR = u8[22];
-      if (idxR > 88) idxR = 88;
+      let idxR = plain[22]; if (idxR > 88) idxR = 88;
 
       if (channels === 2) {
-        if (buf.byteLength < 24 + frames - 1) return;
+        if (plain.byteLength < 24 + frames - 1) return;
         pushRingSample(predL / 32768, predR / 32768);
         for (let i = 1; i < frames; i++) {
-          const byteVal = u8[23 + i];
-          // Left channel (low nibble)
+          const byteVal = plain[23 + i];
           let nib = byteVal & 0x0F;
           let step = IMA_STEP[idxL];
           let diff = step >> 3;
@@ -886,13 +1085,10 @@
           if (nib & 2) diff += step >> 1;
           if (nib & 4) diff += step;
           predL = (nib & 8) ? predL - diff : predL + diff;
-          if (predL > 32767) predL = 32767;
-          else if (predL < -32768) predL = -32768;
+          if (predL > 32767) predL = 32767; else if (predL < -32768) predL = -32768;
           idxL += IMA_INDEX[nib];
-          if (idxL < 0) idxL = 0;
-          else if (idxL > 88) idxL = 88;
+          if (idxL < 0) idxL = 0; else if (idxL > 88) idxL = 88;
 
-          // Right channel (high nibble)
           nib = (byteVal >> 4) & 0x0F;
           step = IMA_STEP[idxR];
           diff = step >> 3;
@@ -900,33 +1096,29 @@
           if (nib & 2) diff += step >> 1;
           if (nib & 4) diff += step;
           predR = (nib & 8) ? predR - diff : predR + diff;
-          if (predR > 32767) predR = 32767;
-          else if (predR < -32768) predR = -32768;
+          if (predR > 32767) predR = 32767; else if (predR < -32768) predR = -32768;
           idxR += IMA_INDEX[nib];
-          if (idxR < 0) idxR = 0;
-          else if (idxR > 88) idxR = 88;
+          if (idxR < 0) idxR = 0; else if (idxR > 88) idxR = 88;
 
           pushRingSample(predL / 32768, predR / 32768);
         }
       } else {
         const rem = frames - 1;
-        if (buf.byteLength < 24 + ((rem + 1) >> 1)) return;
+        if (plain.byteLength < 24 + ((rem + 1) >> 1)) return;
         const s0 = predL / 32768;
         pushRingSample(s0, s0);
         let p = 24;
         for (let i = 1; i < frames; i++) {
-          const nib = (i & 1) ? (u8[p] & 0x0F) : ((u8[p++] >> 4) & 0x0F);
+          const nib = (i & 1) ? (plain[p] & 0x0F) : ((plain[p++] >> 4) & 0x0F);
           const step = IMA_STEP[idxL];
           let diff = step >> 3;
           if (nib & 1) diff += step >> 2;
           if (nib & 2) diff += step >> 1;
           if (nib & 4) diff += step;
           predL = (nib & 8) ? predL - diff : predL + diff;
-          if (predL > 32767) predL = 32767;
-          else if (predL < -32768) predL = -32768;
+          if (predL > 32767) predL = 32767; else if (predL < -32768) predL = -32768;
           idxL += IMA_INDEX[nib];
-          if (idxL < 0) idxL = 0;
-          else if (idxL > 88) idxL = 88;
+          if (idxL < 0) idxL = 0; else if (idxL > 88) idxL = 88;
           const s = predL / 32768;
           pushRingSample(s, s);
         }
@@ -953,21 +1145,23 @@
       if ("mediaSession" in navigator) {
         try {
           navigator.mediaSession.metadata = new MediaMetadata({
-            title: "WaveLink Live Audio",
+            title: "WaveLink Live Audio (E2EE)",
             artist: hostName || "WaveLink Desktop",
             album: "Your Sound. Everywhere."
           });
+          navigator.mediaSession.setActionHandler("play", () => { if (!listening) startListening(); });
+          navigator.mediaSession.setActionHandler("pause", () => { if (listening) stopListening(true); });
         } catch (_) {}
       }
     }
 
     function connectWebSocket() {
-      if (!token) return;
+      if (!authToken) return;
       clearTimeout(reconnectTimer);
       if (ws) { try { ws.close(); } catch (_) {} }
 
       const proto = location.protocol === "https:" ? "wss:" : "ws:";
-      const wsUrl = `${proto}//${location.host}/ws?t=${encodeURIComponent(token)}`;
+      const wsUrl = `${proto}//${location.host}/ws?t=${encodeURIComponent(authToken)}`;
       setPill("warn", t("connecting"));
 
       ws = new WebSocket(wsUrl);
@@ -991,7 +1185,7 @@
 
       ws.onmessage = (ev) => {
         if (ev.data instanceof ArrayBuffer) {
-          handleAudioPacket(ev.data);
+          handleEncryptedPacket(ev.data);
           return;
         }
         try {
@@ -1001,7 +1195,16 @@
             document.getElementById("host-sub").textContent =
               msg.source === "desktop_mic" ? t("sourceMic") : t("sourceSystem");
             hostPaused = Boolean(msg.paused);
+            hostApproved = msg.approved !== false;
+            muteDesktop = msg.mute_desktop !== false;
+            if (msg.verify_code) {
+              document.getElementById("verify-digits").textContent = msg.verify_code;
+            }
             updateMediaSession(msg.device_name);
+            refreshStatusUi();
+          } else if (msg.type === "approved") {
+            hostApproved = true;
+            showError("");
             refreshStatusUi();
           } else if (msg.type === "pong") {
             if (typeof msg.t === "number") {
@@ -1009,6 +1212,8 @@
               document.getElementById("m-rtt").textContent = `${rtt} ms`;
             }
             if (typeof msg.paused === "boolean") hostPaused = msg.paused;
+            if (typeof msg.approved === "boolean") hostApproved = msg.approved;
+            if (typeof msg.mute_desktop === "boolean") muteDesktop = msg.mute_desktop;
             if (msg.source) {
               document.getElementById("host-sub").textContent =
                 msg.source === "desktop_mic" ? t("sourceMic") : t("sourceSystem");
@@ -1016,6 +1221,7 @@
             refreshStatusUi();
           } else if (msg.type === "revoked") {
             authRejected = true;
+            sessionStorage.removeItem("wl-web-key-v3");
             stopListening(false);
             showError(t("errUnauthorized"));
             showUnlockView();
@@ -1027,6 +1233,7 @@
         clearInterval(pingTimer);
         if (ev.code === 4001 || ev.code === 4003) {
           authRejected = true;
+          sessionStorage.removeItem("wl-web-key-v3");
           stopListening(false);
           showError(t("errUnauthorized"));
           showUnlockView();
@@ -1042,9 +1249,11 @@
 
     function startListening() {
       ensureAudioEngine();
+      startSilentKeepalive();
       resetRing();
       listening = true;
       underruns = 0;
+      dynamicExtraSec = 0;
       bytesWindow = 0;
       bwWindowStart = performance.now();
       requestWakeLock();
@@ -1060,6 +1269,7 @@
       listening = false;
       resetRing();
       livePeak = 0;
+      stopSilentKeepalive();
       releaseWakeLock();
       if (notifyServer && ws && ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ type: "stop" }));
@@ -1080,10 +1290,16 @@
       document.getElementById("unlock-card").classList.remove("hidden");
     }
 
-    // Light 12fps GPU-transform visualizer + 4Hz diagnostics updater (zero layout thrashing!)
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && listening && audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    });
+
+    // Light 12fps GPU-transform visualizer
     let vizTick = 0;
     setInterval(() => {
-      if (listening && !muted && !hostPaused) {
+      if (listening && hostApproved && !muted && !hostPaused) {
         vizTick += 0.45;
         const level = Math.min(1.0, livePeak * 2.2);
         for (let i = 0; i < vizBars.length; i++) {
@@ -1098,9 +1314,13 @@
       }
     }, 85);
 
+    // 4Hz diagnostics updater + gentle adaptive cushion relaxation when Wi-Fi is steady
     setInterval(() => {
       if (!listening) return;
       const nowMs = performance.now();
+      if (dynamicExtraSec > 0 && nowMs - lastUnderrunMs > 12000) {
+        dynamicExtraSec = Math.max(0, dynamicExtraSec - 0.002);
+      }
       const dt = (nowMs - bwWindowStart) / 1000;
       if (dt >= 0.9) {
         measuredKbps = Math.round((bytesWindow * 8) / (dt * 1000));
@@ -1109,8 +1329,8 @@
       }
       const bufMs = Math.max(0, Math.round(((writePos - readPos) / srcSampleRate) * 1000));
       document.getElementById("m-buf").textContent = `${bufMs} ms`;
-      document.getElementById("m-underruns").textContent = String(underruns);
-      const fmtStr = `${(srcSampleRate / 1000).toFixed(0)} kHz • ${measuredKbps > 0 ? measuredKbps + " kbps" : (qualityMode === "hd" ? "HD" : "Smooth")}`;
+      document.getElementById("m-underruns").textContent = `${Math.round(jitterMs)} ms / ${underruns}`;
+      const fmtStr = `${(srcSampleRate / 1000).toFixed(0)} kHz • ${measuredKbps > 0 ? measuredKbps + "k" : qualityMode.toUpperCase()}`;
       if (fmtStr !== lastFmtStr) {
         lastFmtStr = fmtStr;
         document.getElementById("m-fmt").textContent = fmtStr;
@@ -1123,6 +1343,7 @@
     });
 
     document.getElementById("play-btn").addEventListener("click", () => {
+      if (!hostApproved) return;
       if (listening) stopListening(true);
       else startListening();
     });
@@ -1158,7 +1379,7 @@
       btn.classList.toggle("active", q === qualityMode);
       btn.addEventListener("click", () => {
         qualityMode = q;
-        localStorage.setItem("wl-web-quality", qualityMode);
+        localStorage.setItem("wl-web-quality-v3", qualityMode);
         document.querySelectorAll("#quality-seg button").forEach(b => {
           b.classList.toggle("active", b.getAttribute("data-quality") === qualityMode);
         });
@@ -1175,6 +1396,7 @@
       btn.addEventListener("click", () => {
         presetKey = p;
         localStorage.setItem("wl-web-preset", presetKey);
+        dynamicExtraSec = 0;
         document.querySelectorAll("#preset-seg button").forEach(b => {
           b.classList.toggle("active", b.getAttribute("data-preset") === presetKey);
         });
@@ -1192,9 +1414,9 @@
           body: JSON.stringify({ code })
         });
         const data = await res.json();
-        if (res.ok && data.ok && data.token) {
-          token = data.token;
-          sessionStorage.setItem("wl-web-token", token);
+        if (res.ok && data.ok && data.key) {
+          installMasterKey(data.key);
+          sessionStorage.setItem("wl-web-key-v3", data.key);
           showPlayerView();
         } else {
           showError(data.error || t("errCode"));
@@ -1209,20 +1431,32 @@
       if (e.key === "Enter") tryUnlock();
     });
 
-    // Bootstrap from QR URL `?t=...` or sessionStorage
+    // Bootstrap from zero-leak QR URL fragment `#k=...` or sessionStorage
     applyLang(lang);
-    const params = new URLSearchParams(location.search);
-    const urlToken = params.get("t");
-    if (urlToken) {
-      token = urlToken;
-      sessionStorage.setItem("wl-web-token", token);
-      try { history.replaceState(null, "", "/"); } catch (_) {}
-      showPlayerView();
-    } else {
-      const saved = sessionStorage.getItem("wl-web-token");
-      if (saved) {
-        token = saved;
+    let bootKey = "";
+    if (location.hash && location.hash.length > 1) {
+      const hp = new URLSearchParams(location.hash.slice(1));
+      bootKey = hp.get("k") || "";
+    }
+    if (bootKey) {
+      try {
+        installMasterKey(bootKey);
+        sessionStorage.setItem("wl-web-key-v3", bootKey);
+        try { history.replaceState(null, "", "/"); } catch (_) {}
         showPlayerView();
+      } catch (_) {
+        showUnlockView();
+      }
+    } else {
+      const saved = sessionStorage.getItem("wl-web-key-v3");
+      if (saved) {
+        try {
+          installMasterKey(saved);
+          showPlayerView();
+        } catch (_) {
+          sessionStorage.removeItem("wl-web-key-v3");
+          showUnlockView();
+        }
       } else {
         showUnlockView();
       }

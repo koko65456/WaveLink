@@ -20,6 +20,8 @@ import {
   Speaker,
   Power,
   X,
+  ShieldCheck,
+  Headphones,
 } from "lucide-react";
 import { useWaveLinkStore } from "../store/useWaveLinkStore";
 import { translations } from "../i18n/translations";
@@ -44,6 +46,10 @@ export function DashboardPage() {
     disconnectSession,
     setWebBridgeEnabled,
     setWebBridgeSource,
+    setWebBridgeMuteLaptop,
+    setWebBridgeRequireApproval,
+    setWebBridgeMaxListeners,
+    approveWebListener,
     setWebBridgeIp,
     rotateWebBridgeQr,
     kickWebListener,
@@ -92,9 +98,15 @@ export function DashboardPage() {
       <div className="rounded-2xl border border-wave-500/40 bg-gradient-to-br from-wave-600/10 via-white to-white p-6 shadow-sm dark:from-wave-600/15 dark:via-charcoal-900 dark:to-charcoal-900">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-wave-500/15 px-3 py-1 text-xs font-semibold text-wave-600 dark:text-wave-400">
-              <QrCode className="h-3.5 w-3.5" />
-              {t.qrDirect.badge}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-wave-500/15 px-3 py-1 text-xs font-semibold text-wave-600 dark:text-wave-400">
+                <QrCode className="h-3.5 w-3.5" />
+                {t.qrDirect.badge}
+              </div>
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {t.qrDirect.e2eeActive}
+              </div>
             </div>
             <h2 className="mt-2.5 text-xl font-bold tracking-tight">
               {t.qrDirect.title}
@@ -241,6 +253,70 @@ export function DashboardPage() {
                 </div>
               </div>
 
+              {/* Output Routing (Phone Only / Mute Laptop) + Security Guard row */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50/80 p-3 dark:border-charcoal-700 dark:bg-charcoal-800/40">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                    {t.qrDirect.outputRouting}:
+                  </span>
+                  <div className="inline-flex rounded-lg border border-zinc-200 bg-white p-0.5 dark:border-charcoal-700 dark:bg-charcoal-900">
+                    <button
+                      onClick={() => void setWebBridgeMuteLaptop(true)}
+                      className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                        wb.mute_desktop_speakers
+                          ? "bg-emerald-600 text-white shadow-sm"
+                          : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white"
+                      }`}
+                    >
+                      <Headphones className="h-3.5 w-3.5" />
+                      {t.qrDirect.phoneOnly}
+                    </button>
+                    <button
+                      onClick={() => void setWebBridgeMuteLaptop(false)}
+                      className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                        !wb.mute_desktop_speakers
+                          ? "bg-wave-600 text-white shadow-sm"
+                          : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white"
+                      }`}
+                    >
+                      <Speaker className="h-3.5 w-3.5" />
+                      {t.qrDirect.bothDevices}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={() => void setWebBridgeRequireApproval(!wb.require_approval)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                      wb.require_approval
+                        ? "border-amber-500/50 bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                        : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-charcoal-700 dark:bg-charcoal-900 dark:text-zinc-300"
+                    }`}
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    {t.qrDirect.requireApproval}: {wb.require_approval ? "ON" : "OFF"}
+                  </button>
+
+                  <div className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-0.5 text-xs dark:border-charcoal-700 dark:bg-charcoal-900">
+                    <span className="text-zinc-500 dark:text-zinc-400">{t.qrDirect.maxPhones}:</span>
+                    {[1, 2, 4].map((n) => (
+                      <button
+                        key={n}
+                        onClick={() => void setWebBridgeMaxListeners(n)}
+                        className={`rounded px-1.5 py-0.5 font-mono font-bold ${
+                          wb.max_listeners === n
+                            ? "bg-wave-600 text-white"
+                            : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
               {/* Optional LAN interface selector if machine has multiple IPs */}
               {wb.available_ips.length > 1 && (
                 <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -332,23 +408,47 @@ export function DashboardPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                            listener.listening
-                              ? "bg-emerald-500/15 text-emerald-500"
-                              : "bg-zinc-500/15 text-zinc-500"
-                          }`}
-                        >
-                          {listener.listening ? t.qrDirect.listeningTag : t.qrDirect.idleTag}
-                        </span>
-                        <button
-                          onClick={() => void kickWebListener(listener.id)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[11px] font-medium text-rose-500 hover:bg-rose-500/20"
-                          title={t.qrDirect.kick}
-                        >
-                          <X className="h-3 w-3" />
-                          {t.qrDirect.kick}
-                        </button>
+                        {!listener.approved ? (
+                          <>
+                            <span className="rounded-md bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-500">
+                              #{listener.verify_code}
+                            </span>
+                            <button
+                              onClick={() => void approveWebListener(listener.id, true)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500"
+                            >
+                              <Check className="h-3 w-3" />
+                              {t.qrDirect.approve}
+                            </button>
+                            <button
+                              onClick={() => void approveWebListener(listener.id, false)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-[11px] font-medium text-rose-500 hover:bg-rose-500/20"
+                            >
+                              <X className="h-3 w-3" />
+                              {t.qrDirect.deny}
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                                listener.listening
+                                  ? "bg-emerald-500/15 text-emerald-500"
+                                  : "bg-zinc-500/15 text-zinc-500"
+                              }`}
+                            >
+                              {listener.listening ? t.qrDirect.listeningTag : t.qrDirect.idleTag}
+                            </span>
+                            <button
+                              onClick={() => void kickWebListener(listener.id)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[11px] font-medium text-rose-500 hover:bg-rose-500/20"
+                              title={t.qrDirect.kick}
+                            >
+                              <X className="h-3 w-3" />
+                              {t.qrDirect.kick}
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
                   ))}

@@ -42,6 +42,10 @@ interface WaveLinkStore {
   updateSettings: (patch: Partial<DesktopSettings>) => Promise<void>;
   setWebBridgeEnabled: (enabled: boolean) => Promise<void>;
   setWebBridgeSource: (source: WebAudioSource) => Promise<void>;
+  setWebBridgeMuteLaptop: (muteLaptop: boolean) => Promise<void>;
+  setWebBridgeRequireApproval: (require: boolean) => Promise<void>;
+  setWebBridgeMaxListeners: (max: number) => Promise<void>;
+  approveWebListener: (listenerId: number, approve: boolean) => Promise<void>;
   setWebBridgeIp: (ip: string | null) => Promise<void>;
   rotateWebBridgeQr: () => Promise<void>;
   kickWebListener: (listenerId: number) => Promise<void>;
@@ -252,6 +256,42 @@ export const useWaveLinkStore = create<WaveLinkStore>((set, get) => ({
   setWebBridgeSource: async (source) => {
     try {
       await invoke("set_web_bridge_source", { source });
+      await get().refreshOverview();
+    } catch (err) {
+      set({ error: String(err) });
+    }
+  },
+
+  setWebBridgeMuteLaptop: async (muteLaptop) => {
+    try {
+      await invoke("set_web_bridge_mute_laptop", { muteLaptop });
+      await get().refreshOverview();
+    } catch (err) {
+      set({ error: String(err) });
+    }
+  },
+
+  setWebBridgeRequireApproval: async (require) => {
+    try {
+      await invoke("set_web_bridge_require_approval", { require });
+      await get().refreshOverview();
+    } catch (err) {
+      set({ error: String(err) });
+    }
+  },
+
+  setWebBridgeMaxListeners: async (max) => {
+    try {
+      await invoke("set_web_bridge_max_listeners", { max });
+      await get().refreshOverview();
+    } catch (err) {
+      set({ error: String(err) });
+    }
+  },
+
+  approveWebListener: async (listenerId, approve) => {
+    try {
+      await invoke("approve_web_listener", { listenerId, approve });
       await get().refreshOverview();
     } catch (err) {
       set({ error: String(err) });

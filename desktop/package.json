@@ -1,7 +1,7 @@
 {
   "name": "wavelink-desktop",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -17,6 +17,8 @@
     "zustand": "^5.0.3"
   },
   "devDependencies": {
+    "@noble/ciphers": "^2.5.0",
+    "@noble/hashes": "^2.5.1",
     "@tauri-apps/cli": "^2.4.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

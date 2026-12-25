@@ -397,6 +397,7 @@ impl AudioEngine {
                             kind: CaptureSourceKind::SystemAudio,
                             target_node_name: capture_device_node,
                             config: config.clone(),
+                            mute_desktop_speakers: false,
                         },
                         AudioStreamId::DesktopSystemToAndroid,
                         false,
@@ -412,6 +413,7 @@ impl AudioEngine {
                             kind: CaptureSourceKind::DesktopMicrophone,
                             target_node_name: capture_device_node,
                             config: config.clone(),
+                            mute_desktop_speakers: false,
                         },
                         AudioStreamId::DesktopMicToAndroid,
                         true,
@@ -465,6 +467,7 @@ impl AudioEngine {
                             kind: CaptureSourceKind::SystemAudio,
                             target_node_name: capture_device_node,
                             config: config.clone(),
+                            mute_desktop_speakers: false,
                         },
                         AudioStreamId::DesktopSystemToAndroid,
                         false,
@@ -526,11 +529,14 @@ impl AudioEngine {
     }
 
     /// Starts direct real-time PCM capture for zero-app QR Web browser listeners (Android & iPhone).
+    /// When `mute_desktop_speakers` is `true` with `SystemAudio` on Linux PipeWire, routes system
+    /// audio exclusively through `WaveLink Virtual Speaker` so laptop speakers stay completely silent.
     pub fn start_pcm_broadcast(
         &self,
         kind: CaptureSourceKind,
         config: AudioConfig,
         capture_device_node: Option<String>,
+        mute_desktop_speakers: bool,
         on_pcm: PcmFrameCallback,
     ) -> Result<()> {
         config.validate()?;
@@ -546,6 +552,7 @@ impl AudioEngine {
                 kind,
                 target_node_name: capture_device_node,
                 config: config.clone(),
+                mute_desktop_speakers,
             },
             Arc::clone(&self.metrics),
             on_pcm,

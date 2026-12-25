@@ -43,7 +43,7 @@ Stream computer audio directly to **any Android or iPhone by scanning a QR code 
 
 ### Quick 1-Line Linux Install (No `sudo` Required)
 ```bash
-curl -fsSL https://github.com/koko65456/WaveLink/releases/latest/download/WaveLink-v0.2.1-linux-x86_64.tar.gz | tar -xz && ./wavelink-linux-x86_64/install.sh
+curl -fsSL https://github.com/koko65456/WaveLink/releases/latest/download/WaveLink-v0.3.0-linux-x86_64.tar.gz | tar -xz && ./wavelink-linux-x86_64/install.sh
 ```
 
 ---

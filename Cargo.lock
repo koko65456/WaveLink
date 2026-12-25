@@ -4470,7 +4470,7 @@ dependencies = [
 
 [[package]]
 name = "wavelink-audio"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "cpal",
  "parking_lot",
@@ -4486,9 +4486,10 @@ dependencies = [
 
 [[package]]
 name = "wavelink-desktop"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "base64 0.22.1",
+ "chacha20poly1305",
  "directories",
  "futures-util",
  "parking_lot",
@@ -4497,6 +4498,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha1",
+ "sha2 0.10.9",
  "socket2 0.5.10",
  "subtle",
  "tauri",
@@ -4513,7 +4515,7 @@ dependencies = [
 
 [[package]]
 name = "wavelink-network"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "base64 0.22.1",
  "chacha20poly1305",
@@ -4543,7 +4545,7 @@ dependencies = [
 
 [[package]]
 name = "wavelink-protocol"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "serde",
  "thiserror 2.0.21",
@@ -4551,7 +4553,7 @@ dependencies = [
 
 [[package]]
 name = "wavelink-tests"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "base64 0.22.1",
  "ed25519-dalek",

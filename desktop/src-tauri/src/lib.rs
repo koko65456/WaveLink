@@ -141,6 +141,33 @@ fn set_web_bridge_source(
 }
 
 #[tauri::command]
+fn set_web_bridge_mute_laptop(
+    ctrl: State<'_, Arc<DesktopController>>,
+    mute_laptop: bool,
+) -> Result<(), String> {
+    ctrl.set_web_bridge_mute_laptop(mute_laptop)
+}
+
+#[tauri::command]
+fn set_web_bridge_require_approval(ctrl: State<'_, Arc<DesktopController>>, require: bool) {
+    ctrl.set_web_bridge_require_approval(require);
+}
+
+#[tauri::command]
+fn set_web_bridge_max_listeners(ctrl: State<'_, Arc<DesktopController>>, max: usize) {
+    ctrl.set_web_bridge_max_listeners(max);
+}
+
+#[tauri::command]
+fn approve_web_listener(
+    ctrl: State<'_, Arc<DesktopController>>,
+    listener_id: u64,
+    approve: bool,
+) {
+    ctrl.approve_web_listener(listener_id, approve);
+}
+
+#[tauri::command]
 fn set_web_bridge_ip(ctrl: State<'_, Arc<DesktopController>>, ip: Option<String>) {
     ctrl.set_web_bridge_ip(ip);
 }
@@ -265,6 +292,10 @@ pub fn run() {
             update_settings,
             set_web_bridge_enabled,
             set_web_bridge_source,
+            set_web_bridge_mute_laptop,
+            set_web_bridge_require_approval,
+            set_web_bridge_max_listeners,
+            approve_web_listener,
             set_web_bridge_ip,
             rotate_web_bridge_qr,
             kick_web_listener,

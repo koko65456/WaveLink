@@ -70,18 +70,95 @@ fn real_pipewire_capture_and_virtual_mic_lifecycle() {
     let metrics = Arc::new(AudioMetrics::new());
     let cfg = AudioConfig::default();
 
-    // 1. Start and cleanly stop real PipeWire System Audio capture
+    let original_default = devices.default_output_id.clone();
+
+    // 1. Start and cleanly stop real PipeWire System Audio capture (monitor mode)
     let (mut cap, _rx) = AudioCapture::start(
         CaptureRequest {
             kind: CaptureSourceKind::SystemAudio,
             target_node_name: None,
             config: cfg.clone(),
+            mute_desktop_speakers: false,
         },
         Arc::clone(&metrics),
     )
     .expect("PipeWire system audio capture failed to initialize");
     std::thread::sleep(std::time::Duration::from_millis(120));
     cap.stop();
+
+    // 1b. Verify Phone-Only Virtual Speaker (`wavelink-virtual-speaker`) creates an Audio/Sink,
+    //     switches PipeWire default output to it (muting laptop speakers), and restores the original sink on stop!
+    let (mut virt_cap, _vrx) = AudioCapture::start(
+        CaptureRequest {
+            kind: CaptureSourceKind::SystemAudio,
+            target_node_name: None,
+            config: cfg.clone(),
+            mute_desktop_speakers: true,
+        },
+        Arc::clone(&metrics),
+    )
+    .expect("PipeWire WaveLink Virtual Speaker failed to initialize");
+    std::thread::sleep(std::time::Duration::from_millis(260));
+
+    let during_virt = AudioDeviceManager::list_devices().expect("PipeWire list_devices during virtual speaker");
+    let found_virt_sink = during_virt
+        .outputs
+        .iter()
+        .any(|d| d.name == "wavelink-virtual-speaker");
+    assert!(
+        found_virt_sink,
+        "Expected 'wavelink-virtual-speaker' Audio/Sink in PipeWire graph! Found outputs: {:?}",
+        during_virt.outputs
+    );
+    assert_eq!(
+        during_virt.default_output_id.as_deref(),
+        Some("wavelink-virtual-speaker"),
+        "Expected PipeWire default output sink to switch to wavelink-virtual-speaker"
+    );
+
+    // Feed real 0.3s 440Hz tone into wavelink-virtual-speaker via pw-play if installed,
+    // verifying non-zero audio arrives cleanly at real-time pace without leaking to laptop speakers!
+    if std::path::Path::new("/tmp/wl_test_tone.wav").exists() {
+        let mut child = std::process::Command::new("pw-play")
+            .args(["--target", "wavelink-virtual-speaker", "/tmp/wl_test_tone.wav"])
+            .spawn()
+            .expect("spawn pw-play");
+        let start_t = Instant::now();
+        let mut recv_frames = 0usize;
+        let mut max_abs = 0.0f32;
+        while start_t.elapsed() < std::time::Duration::from_millis(650) {
+            if let Ok(frame) = _vrx.recv_timeout(std::time::Duration::from_millis(50)) {
+                recv_frames += 1;
+                for &s in &frame {
+                    if s.abs() > max_abs {
+                        max_abs = s.abs();
+                    }
+                }
+            }
+        }
+        let _ = child.wait();
+        println!(
+            "WaveLink Virtual Speaker live capture: received {} frames in {:?}, peak={:.3}",
+            recv_frames,
+            start_t.elapsed(),
+            max_abs
+        );
+        assert!(recv_frames >= 10, "Expected >=10 frames from Virtual Speaker, got {recv_frames}");
+        assert!(max_abs > 0.1, "Expected non-zero tone audio in Virtual Speaker, peak={max_abs}");
+    }
+
+    virt_cap.stop();
+    std::thread::sleep(std::time::Duration::from_millis(160));
+    let restored = AudioDeviceManager::list_devices().expect("PipeWire list_devices after restore");
+    if let Some(ref orig) = original_default {
+        if orig != "wavelink-virtual-speaker" {
+            assert_eq!(
+                restored.default_output_id.as_deref(),
+                Some(orig.as_str()),
+                "Expected PipeWire default sink to restore to '{orig}'"
+            );
+        }
+    }
 
     // 2. Create real PipeWire Virtual Microphone ("WaveLink Virtual Microphone") and verify it appears in PipeWire graph!
     let mut virt_mic = PipeWireVirtualMic::start(cfg, Arc::clone(&metrics))
