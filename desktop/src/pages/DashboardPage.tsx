@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import {
   Laptop,
   Smartphone,
@@ -24,6 +24,15 @@ import {
 import { useWaveLinkStore } from "../store/useWaveLinkStore";
 import { translations } from "../i18n/translations";
 import { AudioLevelMeter } from "../components/AudioLevelMeter";
+
+const MemoQrSvg = memo(function MemoQrSvg({ svg }: { svg: string }) {
+  return (
+    <div
+      className="h-[212px] w-[212px] overflow-hidden rounded-xl bg-white p-2 shadow-sm [&>svg]:h-full [&>svg]:w-full"
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
+  );
+});
 
 export function DashboardPage() {
   const {
@@ -112,7 +121,7 @@ export function DashboardPage() {
                   !wb.enabled
                     ? "bg-zinc-400"
                     : wb.streaming && !wb.paused
-                    ? "bg-emerald-500 animate-pulse"
+                    ? "bg-emerald-500"
                     : wb.paused
                     ? "bg-amber-500"
                     : "bg-wave-500"
@@ -146,10 +155,7 @@ export function DashboardPage() {
           <div className="flex flex-col items-center justify-center rounded-2xl border border-zinc-200 bg-zinc-50 p-4 dark:border-charcoal-700 dark:bg-charcoal-950/70">
             {wb.enabled && wb.qr_svg ? (
               <>
-                <div
-                  className="h-[212px] w-[212px] overflow-hidden rounded-xl bg-white p-2 shadow-sm [&>svg]:h-full [&>svg]:w-full"
-                  dangerouslySetInnerHTML={{ __html: wb.qr_svg }}
-                />
+                <MemoQrSvg svg={wb.qr_svg} />
                 {wb.display_url && (
                   <div className="mt-3 w-full truncate text-center font-mono text-xs text-zinc-500 dark:text-zinc-400">
                     {wb.display_url}
@@ -363,7 +369,7 @@ export function DashboardPage() {
             <span
               className={`h-2.5 w-2.5 rounded-full ${
                 isStreaming
-                  ? "bg-emerald-500 animate-pulse"
+                  ? "bg-emerald-500"
                   : session || wb.listeners.length > 0
                   ? "bg-wave-500"
                   : "bg-zinc-400"
@@ -542,7 +548,7 @@ export function DashboardPage() {
           <div className="flex items-center gap-2.5">
             <h2 className="text-base font-semibold">{t.dashboard.nativeAppSection}</h2>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-wave-500/15 px-2.5 py-0.5 text-xs font-medium text-wave-600 dark:text-wave-400">
-              <Radio className="h-3.5 w-3.5 animate-pulse" />
+              <Radio className="h-3.5 w-3.5" />
               {t.status.scanning}
             </span>
           </div>

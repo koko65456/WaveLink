@@ -92,7 +92,7 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 20px;
+      padding: 18px;
     }
     .host-row {
       display: flex;
@@ -146,24 +146,19 @@
       border-radius: 50%;
       background: currentColor;
     }
-    .pill.live .dot { animation: pulse 1.4s infinite; }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.45; transform: scale(0.8); }
-    }
 
     /* Big Center Play Button */
     .play-stage {
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 20px 0 12px;
-      gap: 16px;
+      padding: 18px 0 10px;
+      gap: 14px;
     }
     .play-btn {
       position: relative;
-      width: 132px;
-      height: 132px;
+      width: 128px;
+      height: 128px;
       border-radius: 50%;
       border: none;
       background: linear-gradient(145deg, #7c3aed, #5b21b6);
@@ -171,44 +166,46 @@
       cursor: pointer;
       display: grid;
       place-items: center;
-      box-shadow: 0 14px 40px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-      transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease;
+      box-shadow: 0 14px 36px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.15s ease, background 0.2s ease;
     }
     .play-btn:active { transform: scale(0.95); }
     .play-btn.active {
       background: linear-gradient(145deg, #10b981, #059669);
-      box-shadow: 0 14px 40px rgba(16, 185, 129, 0.35), 0 0 0 10px rgba(16, 185, 129, 0.1);
+      box-shadow: 0 14px 36px rgba(16, 185, 129, 0.32), 0 0 0 10px rgba(16, 185, 129, 0.1);
     }
-    .play-btn svg { width: 48px; height: 48px; }
+    .play-btn svg { width: 46px; height: 46px; }
     .play-caption {
-      font-size: 0.96rem;
+      font-size: 0.95rem;
       font-weight: 700;
       text-align: center;
     }
     .play-hint {
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--muted);
       text-align: center;
-      margin-top: -10px;
+      margin-top: -8px;
     }
 
-    /* Real-time level bar */
+    /* Zero-reflow GPU-composited visualizer bars */
     .viz-wrap {
       width: 100%;
-      height: 34px;
+      height: 30px;
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      gap: 4px;
-      padding: 4px 8px;
+      gap: 5px;
+      padding: 2px 8px;
     }
     .viz-bar {
       width: 6px;
-      min-height: 4px;
-      height: 4px;
+      height: 26px;
       border-radius: 4px;
       background: linear-gradient(to top, #7c3aed, #c4b5fd);
-      transition: height 60ms linear;
+      transform-origin: bottom center;
+      transform: scaleY(0.14);
+      will-change: transform;
+      transition: transform 80ms linear;
     }
 
     /* Controls */
@@ -246,40 +243,45 @@
       cursor: pointer;
     }
 
-    /* Latency Presets */
+    /* Segmented selectors */
     .label {
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      margin-bottom: 10px;
+      margin-bottom: 9px;
     }
     .seg {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
     }
-    .seg button {
+    .seg-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .seg button, .seg-2 button {
       border: 1px solid var(--border);
       background: var(--card-2);
       color: var(--muted);
       border-radius: 12px;
-      padding: 10px 6px;
+      padding: 9px 6px;
       font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.15s ease;
     }
-    .seg button small {
+    .seg button small, .seg-2 button small {
       display: block;
       font-weight: 500;
       font-size: 0.68rem;
       margin-top: 2px;
-      opacity: 0.8;
+      opacity: 0.82;
     }
-    .seg button.active {
-      background: rgba(124, 58, 237, 0.2);
+    .seg button.active, .seg-2 button.active {
+      background: rgba(124, 58, 237, 0.22);
       border-color: var(--accent);
       color: var(--text);
     }
@@ -288,13 +290,13 @@
     .metrics {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
+      gap: 9px;
     }
     .metric {
       background: var(--card-2);
       border: 1px solid var(--border);
       border-radius: 13px;
-      padding: 11px 12px;
+      padding: 10px 12px;
     }
     .metric span {
       display: block;
@@ -304,7 +306,7 @@
     .metric strong {
       display: block;
       margin-top: 3px;
-      font-size: 0.98rem;
+      font-size: 0.94rem;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
@@ -396,7 +398,7 @@
         <div class="host-row">
           <div style="min-width:0">
             <div id="host-name" class="host-name">WaveLink Desktop</div>
-            <div id="host-sub" class="host-sub" data-i18n="sourceSystem">System Audio</div>
+            <div id="host-sub" class="host-sub" data-i18n="sourceSystem">Computer System Audio</div>
           </div>
           <div id="status-pill" class="pill"><span class="dot"></span><span id="status-text">Ready</span></div>
         </div>
@@ -438,21 +440,37 @@
         </div>
       </section>
 
-      <section class="card">
-        <div class="label" data-i18n="latencyTitle">Buffer & Latency Mode</div>
-        <div class="seg" id="preset-seg">
-          <button type="button" data-preset="low">
-            <span data-i18n="presetLow">Low</span>
-            <small>~45 ms</small>
-          </button>
-          <button type="button" data-preset="balanced" class="active">
-            <span data-i18n="presetBalanced">Balanced</span>
-            <small>~80 ms</small>
-          </button>
-          <button type="button" data-preset="stable">
-            <span data-i18n="presetStable">Stable</span>
-            <small>~150 ms</small>
-          </button>
+      <section class="card" style="display:flex;flex-direction:column;gap:14px;">
+        <div>
+          <div class="label" data-i18n="qualityTitle">Audio Quality (Wi-Fi Bandwidth)</div>
+          <div class="seg-2" id="quality-seg">
+            <button type="button" data-quality="smooth" class="active">
+              <span data-i18n="qSmooth">Smooth (Recommended)</span>
+              <small>24 kHz • 196 kbps</small>
+            </button>
+            <button type="button" data-quality="hd">
+              <span data-i18n="qHd">HD Studio</span>
+              <small>48 kHz • 393 kbps</small>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="label" data-i18n="latencyTitle">Buffer &amp; Latency Mode</div>
+          <div class="seg" id="preset-seg">
+            <button type="button" data-preset="low">
+              <span data-i18n="presetLow">Low</span>
+              <small>~65 ms</small>
+            </button>
+            <button type="button" data-preset="balanced" class="active">
+              <span data-i18n="presetBalanced">Balanced</span>
+              <small>~120 ms</small>
+            </button>
+            <button type="button" data-preset="stable">
+              <span data-i18n="presetStable">Stable</span>
+              <small>~220 ms</small>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -468,7 +486,7 @@
             <strong id="m-buf">—</strong>
           </div>
           <div class="metric">
-            <span data-i18n="metricFmt">Audio Format</span>
+            <span data-i18n="metricFmt">Audio Stream</span>
             <strong id="m-fmt">—</strong>
           </div>
           <div class="metric">
@@ -479,7 +497,7 @@
       </section>
 
       <div class="tip" data-i18n="mobileTip">
-        Tip: On iPhone, make sure the physical silent switch is off. Keep this tab open for uninterrupted LAN audio.
+        Tip: Use “Smooth” on 2.4 GHz Wi-Fi for zero stutter. On iPhone, make sure the silent switch is off.
       </div>
     </div>
   </div>
@@ -503,6 +521,9 @@
         disconnected: "Disconnected",
         tapHint: "Audio streams directly over your local Wi-Fi",
         volume: "Phone Volume",
+        qualityTitle: "Audio Quality (Wi-Fi Bandwidth)",
+        qSmooth: "Smooth (Recommended)",
+        qHd: "HD Studio",
         latencyTitle: "Buffer & Latency Mode",
         presetLow: "Low",
         presetBalanced: "Balanced",
@@ -510,9 +531,9 @@
         liveStats: "Live Connection Diagnostics",
         metricRtt: "Network RTT",
         metricBuf: "Audio Buffer",
-        metricFmt: "Audio Format",
+        metricFmt: "Audio Stream",
         metricUnderruns: "Underruns / Gaps",
-        mobileTip: "Tip: On iPhone, make sure the silent switch is off. Keep this tab open for uninterrupted LAN audio.",
+        mobileTip: "Tip: Use “Smooth” on 2.4 GHz Wi-Fi for zero stutter. On iPhone, make sure the silent switch is off.",
         errUnauthorized: "QR link expired or access was revoked on the computer. Scan the new QR code.",
         errCode: "Invalid 6-digit access code.",
         errNetwork: "Connection lost — retrying on local Wi-Fi..."
@@ -534,6 +555,9 @@
         disconnected: "غير متصل",
         tapHint: "الصوت يوصلك مباشرة عبر شبكة الواي فاي المحلية",
         volume: "مستوى الصوت على الهاتف",
+        qualityTitle: "جودة البث (توافق الواي فاي)",
+        qSmooth: "سلس بدون تقطيع (موصى به)",
+        qHd: "جودة عالية HD",
         latencyTitle: "وضع الاستقرار والتأخير",
         presetLow: "منخفض",
         presetBalanced: "متوازن",
@@ -541,20 +565,44 @@
         liveStats: "بيانات الاتصال الحية",
         metricRtt: "استجابة الشبكة",
         metricBuf: "مخزن الصوت",
-        metricFmt: "جودة الصوت",
+        metricFmt: "البث الحالي",
         metricUnderruns: "التقطعات",
-        mobileTip: "ملاحظة: في الآيفون تأكد أن زر الصامت الجانبي مغلق، واترك الصفحة مفتوحة لاستمرار الصوت.",
+        mobileTip: "نصيحة: وضع «سلس» يضمن صوتاً بدون تقطيع على أي شبكة واي فاي. في الآيفون تأكد من إغلاق زر الصامت.",
         errUnauthorized: "انتهت صلاحية رابط QR أو تم تجديده على الكمبيوتر. امسح الرمز الجديد.",
         errCode: "رمز الدخول غير صحيح.",
         errNetwork: "انقطع الاتصال — جارٍ إعادة المحاولة على الشبكة المحلية..."
       }
     };
 
+    // Standard IMA-ADPCM lookup tables (matches Rust encoder bit-for-bit)
+    const IMA_INDEX = new Int8Array([-1,-1,-1,-1,2,4,6,8,-1,-1,-1,-1,2,4,6,8]);
+    const IMA_STEP = new Int16Array([
+      7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,
+      73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,
+      449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,
+      2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,
+      9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,
+      32767
+    ]);
+
     const PRESETS = {
-      low: { targetSec: 0.045, maxDriftSec: 0.11 },
-      balanced: { targetSec: 0.080, maxDriftSec: 0.18 },
-      stable: { targetSec: 0.150, maxDriftSec: 0.32 }
+      low:      { targetSec: 0.065, maxSec: 0.19 },
+      balanced: { targetSec: 0.120, maxSec: 0.34 },
+      stable:   { targetSec: 0.220, maxSec: 0.54 }
     };
+
+    // Continuous zero-allocation circular ring buffer (power-of-two capacity = 131,072 samples/ch)
+    const RING_CAP = 131072;
+    const RING_MASK = RING_CAP - 1;
+    const ringL = new Float32Array(RING_CAP);
+    const ringR = new Float32Array(RING_CAP);
+    let writePos = 0;       // monotonic sample index written
+    let readPos = 0;        // fractional monotonic sample index being played
+    let buffering = true;
+    let fadeGain = 0.0;     // smooth 0..1 click-free envelope
+    let srcSampleRate = 24000;
+    let srcChannels = 2;
+    let livePeak = 0.0;
 
     let lang = localStorage.getItem("wl-web-lang") || "en";
     let token = "";
@@ -563,27 +611,30 @@
     let hostPaused = false;
     let muted = false;
     let volume = 1.0;
+    let qualityMode = localStorage.getItem("wl-web-quality") || "smooth";
+    if (qualityMode !== "smooth" && qualityMode !== "hd") qualityMode = "smooth";
     let presetKey = localStorage.getItem("wl-web-preset") || "balanced";
     if (!PRESETS[presetKey]) presetKey = "balanced";
 
     let audioCtx = null;
+    let scriptNode = null;
     let gainNode = null;
-    let analyser = null;
-    let nextPlayTime = 0;
-    let startedPlayback = false;
     let lastSeq = null;
     let underruns = 0;
-    let lastSampleRate = 0;
-    let lastChannels = 0;
+    let lastFmtStr = "";
+    let bytesWindow = 0;
+    let bwWindowStart = performance.now();
+    let measuredKbps = 0;
     let pingTimer = null;
     let reconnectTimer = null;
     let wakeLock = null;
     let authRejected = false;
 
-    // Build 18 real visualizer bars
+    // Build 16 zero-reflow GPU visualizer bars
     const vizEl = document.getElementById("viz");
     const vizBars = [];
-    for (let i = 0; i < 18; i++) {
+    const barWeights = [0.42,0.58,0.74,0.88,0.96,1.0,0.92,0.82,0.95,1.0,0.9,0.78,0.68,0.56,0.46,0.38];
+    for (let i = 0; i < barWeights.length; i++) {
       const b = document.createElement("div");
       b.className = "viz-bar";
       vizEl.appendChild(b);
@@ -649,19 +700,236 @@
       }
     }
 
-    function ensureAudioContext() {
+    function resetRing() {
+      readPos = writePos;
+      buffering = true;
+      fadeGain = 0.0;
+      lastSeq = null;
+    }
+
+    function ensureAudioEngine() {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!audioCtx) {
         audioCtx = new AC({ latencyHint: "interactive" });
         gainNode = audioCtx.createGain();
-        analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 64;
         gainNode.gain.value = muted ? 0 : volume;
-        gainNode.connect(analyser);
-        analyser.connect(audioCtx.destination);
+        gainNode.connect(audioCtx.destination);
+
+        // Continuous zero-allocation ScriptProcessorNode works on plain HTTP LAN across Chrome & Safari!
+        const bufSize = 1024;
+        scriptNode = audioCtx.createScriptProcessor(bufSize, 0, 2);
+        scriptNode.onaudioprocess = (ev) => {
+          const outL = ev.outputBuffer.getChannelData(0);
+          const outR = ev.outputBuffer.getChannelData(1);
+          const nOut = outL.length;
+
+          if (!listening || hostPaused) {
+            outL.fill(0);
+            outR.fill(0);
+            fadeGain = 0.0;
+            livePeak *= 0.8;
+            return;
+          }
+
+          const preset = PRESETS[presetKey] || PRESETS.balanced;
+          const sr = srcSampleRate;
+          const ctxRate = audioCtx.sampleRate;
+          let avail = writePos - readPos;
+          const targetSamples = preset.targetSec * sr;
+          const maxSamples = preset.maxSec * sr;
+
+          // Wait until initial pre-buffer is filled before starting playout
+          if (buffering) {
+            if (avail < targetSamples) {
+              outL.fill(0);
+              outR.fill(0);
+              livePeak *= 0.85;
+              return;
+            }
+            buffering = false;
+            fadeGain = 0.0;
+          }
+
+          // Hard trim only if huge backlog accumulated (e.g. phone screen wake) — zero overlap!
+          if (avail > maxSamples) {
+            readPos = writePos - targetSamples;
+            avail = targetSamples;
+            fadeGain = 0.0; // smooth 64-sample crossfade prevents any click
+          }
+
+          // Elastic micro-rate lock (±0.8% inaudible speed trim) absorbs clock skew & Wi-Fi jitter smoothly!
+          const errSec = (avail - targetSamples) / sr;
+          let rateAdj = 1.0 + errSec * 0.08;
+          if (rateAdj < 0.992) rateAdj = 0.992;
+          else if (rateAdj > 1.008) rateAdj = 1.008;
+          const step = (sr / ctxRate) * rateAdj;
+
+          let peak = 0.0;
+          const needed = step * nOut + 2;
+          if (avail < needed) {
+            // Graceful click-free fade-out on genuine Wi-Fi underrun
+            underruns++;
+            for (let i = 0; i < nOut; i++) {
+              if (readPos + 1 < writePos && fadeGain > 0.001) {
+                const idx = readPos | 0;
+                const frac = readPos - idx;
+                const i0 = idx & RING_MASK;
+                const i1 = (idx + 1) & RING_MASK;
+                const sL = ringL[i0] + (ringL[i1] - ringL[i0]) * frac;
+                const sR = ringR[i0] + (ringR[i1] - ringR[i0]) * frac;
+                outL[i] = sL * fadeGain;
+                outR[i] = sR * fadeGain;
+                readPos += step;
+                fadeGain = Math.max(0.0, fadeGain - 1 / 64);
+              } else {
+                outL[i] = 0;
+                outR[i] = 0;
+              }
+            }
+            buffering = true;
+            fadeGain = 0.0;
+            livePeak *= 0.7;
+            return;
+          }
+
+          for (let i = 0; i < nOut; i++) {
+            const idx = Math.floor(readPos);
+            const frac = readPos - idx;
+            const i0 = idx & RING_MASK;
+            const i1 = (idx + 1) & RING_MASK;
+            let sL = ringL[i0] + (ringL[i1] - ringL[i0]) * frac;
+            let sR = ringR[i0] + (ringR[i1] - ringR[i0]) * frac;
+            if (fadeGain < 1.0) {
+              fadeGain = Math.min(1.0, fadeGain + 1 / 64);
+              sL *= fadeGain;
+              sR *= fadeGain;
+            }
+            outL[i] = sL;
+            outR[i] = sR;
+            const a = Math.abs(sL) > Math.abs(sR) ? Math.abs(sL) : Math.abs(sR);
+            if (a > peak) peak = a;
+            readPos += step;
+          }
+          livePeak = peak > livePeak ? peak : livePeak * 0.75 + peak * 0.25;
+        };
+        scriptNode.connect(gainNode);
       }
       if (audioCtx.state === "suspended") {
         audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function pushRingSample(l, r) {
+      const slot = writePos & RING_MASK;
+      ringL[slot] = l;
+      ringR[slot] = r;
+      writePos++;
+    }
+
+    function handleAudioPacket(buf) {
+      if (!listening || !audioCtx) return;
+      if (buf.byteLength < 24) return;
+      bytesWindow += buf.byteLength;
+
+      const u8 = new Uint8Array(buf);
+      const dv = new DataView(buf);
+
+      // Verify WLA2 IMA-ADPCM packet
+      if (u8[0] !== 0x57 || u8[1] !== 0x4C || u8[2] !== 0x41 || u8[3] !== 0x32) {
+        return;
+      }
+
+      const seq = dv.getUint32(4, true);
+      const sampleRate = dv.getUint32(8, true);
+      const channels = u8[12];
+      const codec = u8[13];
+      const frames = dv.getUint16(14, true);
+      if (codec !== 2 || (channels !== 1 && channels !== 2) || frames === 0 || sampleRate < 8000) {
+        return;
+      }
+
+      // If sample rate changed (e.g. user switched Smooth 24kHz <-> HD 48kHz), reset ring cleanly
+      if (sampleRate !== srcSampleRate || channels !== srcChannels) {
+        srcSampleRate = sampleRate;
+        srcChannels = channels;
+        resetRing();
+      }
+
+      if (lastSeq !== null && seq > lastSeq + 1) {
+        underruns += (seq - lastSeq - 1);
+      }
+      lastSeq = seq;
+
+      // Prevent ring overrun if browser tab was backgrounded
+      if (writePos - readPos + frames >= RING_CAP - 4096) {
+        readPos = writePos;
+        buffering = true;
+      }
+
+      let predL = dv.getInt16(16, true);
+      let idxL = u8[18];
+      if (idxL > 88) idxL = 88;
+      let predR = dv.getInt16(20, true);
+      let idxR = u8[22];
+      if (idxR > 88) idxR = 88;
+
+      if (channels === 2) {
+        if (buf.byteLength < 24 + frames - 1) return;
+        pushRingSample(predL / 32768, predR / 32768);
+        for (let i = 1; i < frames; i++) {
+          const byteVal = u8[23 + i];
+          // Left channel (low nibble)
+          let nib = byteVal & 0x0F;
+          let step = IMA_STEP[idxL];
+          let diff = step >> 3;
+          if (nib & 1) diff += step >> 2;
+          if (nib & 2) diff += step >> 1;
+          if (nib & 4) diff += step;
+          predL = (nib & 8) ? predL - diff : predL + diff;
+          if (predL > 32767) predL = 32767;
+          else if (predL < -32768) predL = -32768;
+          idxL += IMA_INDEX[nib];
+          if (idxL < 0) idxL = 0;
+          else if (idxL > 88) idxL = 88;
+
+          // Right channel (high nibble)
+          nib = (byteVal >> 4) & 0x0F;
+          step = IMA_STEP[idxR];
+          diff = step >> 3;
+          if (nib & 1) diff += step >> 2;
+          if (nib & 2) diff += step >> 1;
+          if (nib & 4) diff += step;
+          predR = (nib & 8) ? predR - diff : predR + diff;
+          if (predR > 32767) predR = 32767;
+          else if (predR < -32768) predR = -32768;
+          idxR += IMA_INDEX[nib];
+          if (idxR < 0) idxR = 0;
+          else if (idxR > 88) idxR = 88;
+
+          pushRingSample(predL / 32768, predR / 32768);
+        }
+      } else {
+        const rem = frames - 1;
+        if (buf.byteLength < 24 + ((rem + 1) >> 1)) return;
+        const s0 = predL / 32768;
+        pushRingSample(s0, s0);
+        let p = 24;
+        for (let i = 1; i < frames; i++) {
+          const nib = (i & 1) ? (u8[p] & 0x0F) : ((u8[p++] >> 4) & 0x0F);
+          const step = IMA_STEP[idxL];
+          let diff = step >> 3;
+          if (nib & 1) diff += step >> 2;
+          if (nib & 2) diff += step >> 1;
+          if (nib & 4) diff += step;
+          predL = (nib & 8) ? predL - diff : predL + diff;
+          if (predL > 32767) predL = 32767;
+          else if (predL < -32768) predL = -32768;
+          idxL += IMA_INDEX[nib];
+          if (idxL < 0) idxL = 0;
+          else if (idxL > 88) idxL = 88;
+          const s = predL / 32768;
+          pushRingSample(s, s);
+        }
       }
     }
 
@@ -693,74 +961,6 @@
       }
     }
 
-    function handlePcmFrame(buf) {
-      if (!listening || !audioCtx || !gainNode) return;
-      if (buf.byteLength < 16) return;
-      const dv = new DataView(buf);
-      // Verify magic "WLWB"
-      if (dv.getUint8(0) !== 0x57 || dv.getUint8(1) !== 0x4C || dv.getUint8(2) !== 0x57 || dv.getUint8(3) !== 0x42) {
-        return;
-      }
-      const seq = dv.getUint32(4, true);
-      const sampleRate = dv.getUint32(8, true);
-      const channels = dv.getUint8(12);
-      const fmt = dv.getUint8(13);
-      const frames = dv.getUint16(14, true);
-      if (fmt !== 1 || channels < 1 || channels > 2 || frames === 0 || sampleRate < 8000) return;
-
-      const expectedBytes = 16 + frames * channels * 2;
-      if (buf.byteLength < expectedBytes) return;
-
-      if (lastSeq !== null && seq > lastSeq + 1) {
-        underruns += (seq - lastSeq - 1);
-      }
-      lastSeq = seq;
-
-      if (sampleRate !== lastSampleRate || channels !== lastChannels) {
-        lastSampleRate = sampleRate;
-        lastChannels = channels;
-        document.getElementById("m-fmt").textContent =
-          `${(sampleRate / 1000).toFixed(sampleRate % 1000 === 0 ? 0 : 1)} kHz • ${channels === 2 ? "Stereo" : "Mono"}`;
-      }
-
-      const audioBuf = audioCtx.createBuffer(channels, frames, sampleRate);
-      const pcm = new Int16Array(buf, 16, frames * channels);
-      if (channels === 2) {
-        const chL = audioBuf.getChannelData(0);
-        const chR = audioBuf.getChannelData(1);
-        for (let i = 0, j = 0; i < frames; i++, j += 2) {
-          chL[i] = pcm[j] / 32768;
-          chR[i] = pcm[j + 1] / 32768;
-        }
-      } else {
-        const ch0 = audioBuf.getChannelData(0);
-        for (let i = 0; i < frames; i++) {
-          ch0[i] = pcm[i] / 32768;
-        }
-      }
-
-      const preset = PRESETS[presetKey] || PRESETS.balanced;
-      const now = audioCtx.currentTime;
-      if (!startedPlayback || nextPlayTime < now + 0.008) {
-        if (startedPlayback) underruns++;
-        nextPlayTime = now + preset.targetSec;
-        startedPlayback = true;
-      } else if (nextPlayTime - now > preset.maxDriftSec) {
-        // Prevent Wi-Fi burst latency drift
-        nextPlayTime = now + preset.targetSec;
-      }
-
-      const src = audioCtx.createBufferSource();
-      src.buffer = audioBuf;
-      src.connect(gainNode);
-      src.start(nextPlayTime);
-      nextPlayTime += audioBuf.duration;
-
-      const bufMs = Math.max(0, Math.round((nextPlayTime - now) * 1000));
-      document.getElementById("m-buf").textContent = `${bufMs} ms`;
-      document.getElementById("m-underruns").textContent = String(underruns);
-    }
-
     function connectWebSocket() {
       if (!token) return;
       clearTimeout(reconnectTimer);
@@ -778,20 +978,20 @@
         showError("");
         refreshStatusUi();
         if (listening) {
-          ws.send(JSON.stringify({ type: "start" }));
+          ws.send(JSON.stringify({ type: "start", quality: qualityMode }));
         }
         clearInterval(pingTimer);
         pingTimer = setInterval(() => {
           if (ws && ws.readyState === WebSocket.OPEN) {
             ws.send(JSON.stringify({ type: "ping", t: Date.now() }));
           }
-        }, 2000);
+        }, 2500);
         ws.send(JSON.stringify({ type: "ping", t: Date.now() }));
       };
 
       ws.onmessage = (ev) => {
         if (ev.data instanceof ArrayBuffer) {
-          handlePcmFrame(ev.data);
+          handleAudioPacket(ev.data);
           return;
         }
         try {
@@ -841,14 +1041,15 @@
     }
 
     function startListening() {
-      ensureAudioContext();
+      ensureAudioEngine();
+      resetRing();
       listening = true;
-      startedPlayback = false;
-      nextPlayTime = 0;
-      lastSeq = null;
+      underruns = 0;
+      bytesWindow = 0;
+      bwWindowStart = performance.now();
       requestWakeLock();
       if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: "start" }));
+        ws.send(JSON.stringify({ type: "start", quality: qualityMode }));
       } else {
         connectWebSocket();
       }
@@ -857,14 +1058,14 @@
 
     function stopListening(notifyServer = true) {
       listening = false;
-      startedPlayback = false;
-      nextPlayTime = 0;
+      resetRing();
+      livePeak = 0;
       releaseWakeLock();
       if (notifyServer && ws && ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ type: "stop" }));
       }
       document.getElementById("m-buf").textContent = "—";
-      vizBars.forEach(b => b.style.height = "4px");
+      vizBars.forEach(b => { b.style.transform = "scaleY(0.14)"; });
       refreshStatusUi();
     }
 
@@ -879,24 +1080,42 @@
       document.getElementById("unlock-card").classList.remove("hidden");
     }
 
-    // Real-time audio visualizer animation driven by Web Audio AnalyserNode
-    const freqData = new Uint8Array(32);
-    function drawViz() {
-      if (listening && analyser && !muted && !hostPaused) {
-        analyser.getByteFrequencyData(freqData);
+    // Light 12fps GPU-transform visualizer + 4Hz diagnostics updater (zero layout thrashing!)
+    let vizTick = 0;
+    setInterval(() => {
+      if (listening && !muted && !hostPaused) {
+        vizTick += 0.45;
+        const level = Math.min(1.0, livePeak * 2.2);
         for (let i = 0; i < vizBars.length; i++) {
-          const v = freqData[i % freqData.length] || 0;
-          const h = Math.max(4, Math.round((v / 255) * 30));
-          vizBars[i].style.height = `${h}px`;
+          const wave = 0.65 + 0.35 * Math.sin(vizTick + i * 0.7);
+          const scale = Math.max(0.14, Math.min(1.0, 0.14 + level * barWeights[i] * wave));
+          vizBars[i].style.transform = `scaleY(${scale.toFixed(2)})`;
         }
       } else {
         for (let i = 0; i < vizBars.length; i++) {
-          vizBars[i].style.height = "4px";
+          vizBars[i].style.transform = "scaleY(0.14)";
         }
       }
-      requestAnimationFrame(drawViz);
-    }
-    requestAnimationFrame(drawViz);
+    }, 85);
+
+    setInterval(() => {
+      if (!listening) return;
+      const nowMs = performance.now();
+      const dt = (nowMs - bwWindowStart) / 1000;
+      if (dt >= 0.9) {
+        measuredKbps = Math.round((bytesWindow * 8) / (dt * 1000));
+        bytesWindow = 0;
+        bwWindowStart = nowMs;
+      }
+      const bufMs = Math.max(0, Math.round(((writePos - readPos) / srcSampleRate) * 1000));
+      document.getElementById("m-buf").textContent = `${bufMs} ms`;
+      document.getElementById("m-underruns").textContent = String(underruns);
+      const fmtStr = `${(srcSampleRate / 1000).toFixed(0)} kHz • ${measuredKbps > 0 ? measuredKbps + " kbps" : (qualityMode === "hd" ? "HD" : "Smooth")}`;
+      if (fmtStr !== lastFmtStr) {
+        lastFmtStr = fmtStr;
+        document.getElementById("m-fmt").textContent = fmtStr;
+      }
+    }, 250);
 
     // Event bindings
     document.getElementById("lang-btn").addEventListener("click", () => {
@@ -934,6 +1153,22 @@
       }
     });
 
+    document.querySelectorAll("#quality-seg button").forEach(btn => {
+      const q = btn.getAttribute("data-quality");
+      btn.classList.toggle("active", q === qualityMode);
+      btn.addEventListener("click", () => {
+        qualityMode = q;
+        localStorage.setItem("wl-web-quality", qualityMode);
+        document.querySelectorAll("#quality-seg button").forEach(b => {
+          b.classList.toggle("active", b.getAttribute("data-quality") === qualityMode);
+        });
+        resetRing();
+        if (ws && ws.readyState === WebSocket.OPEN && listening) {
+          ws.send(JSON.stringify({ type: "quality", mode: qualityMode }));
+        }
+      });
+    });
+
     document.querySelectorAll("#preset-seg button").forEach(btn => {
       const p = btn.getAttribute("data-preset");
       btn.classList.toggle("active", p === presetKey);
@@ -943,8 +1178,6 @@
         document.querySelectorAll("#preset-seg button").forEach(b => {
           b.classList.toggle("active", b.getAttribute("data-preset") === presetKey);
         });
-        // Reset scheduling target smoothly
-        startedPlayback = false;
       });
     });
 

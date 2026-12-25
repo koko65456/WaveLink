@@ -81,7 +81,7 @@ export const useWaveLinkStore = create<WaveLinkStore>((set, get) => ({
 
     const timer = window.setInterval(() => {
       void get().refreshOverview();
-    }, 1000);
+    }, 1500);
 
     return () => {
       window.clearInterval(timer);

@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 use tokio::net::TcpListener;
 use tokio::sync::{mpsc, oneshot};
 use tracing::{error, info, warn};
@@ -208,8 +208,13 @@ impl DesktopController {
 
             // 2.5 Start Embedded LAN QR Direct Web Receiver (Primary zero-app phone streaming!)
             let wb_hooks: Arc<dyn WebBridgeHooks> = ctrl.clone();
-            if let Err(e) = ctrl.web_bridge.start(DEFAULT_WEB_BRIDGE_PORT, wb_hooks).await {
-                ctrl.emit_error(format!("QR Web Receiver startup error: {e}"));
+            match ctrl.web_bridge.start(DEFAULT_WEB_BRIDGE_PORT, wb_hooks).await {
+                Ok(bound_port) => {
+                    ctrl.write_instance_lock(bound_port);
+                }
+                Err(e) => {
+                    ctrl.emit_error(format!("QR Web Receiver startup error: {e}"));
+                }
             }
 
             ctrl.emit_state_snapshot();
@@ -1011,7 +1016,42 @@ impl DesktopController {
         self.settings.read().minimize_to_tray
     }
 
+    pub fn check_or_register_single_instance(&self) -> bool {
+        let lock_path = self.identity.read().storage_dir().join(".instance");
+        if let Ok(raw) = std::fs::read_to_string(&lock_path) {
+            if let Some((port_str, secret)) = raw.trim().split_once(':') {
+                if let Ok(port) = port_str.parse::<u16>() {
+                    if crate::web_bridge::try_focus_existing_instance(port, secret) {
+                        info!("WaveLink Desktop is already running on port {port}; focused existing window.");
+                        return true;
+                    }
+                }
+            }
+        }
+        let secret = crate::web_bridge::generate_local_secret();
+        self.web_bridge.set_local_focus_secret(secret);
+        false
+    }
+
+    fn write_instance_lock(&self, port: u16) {
+        let dir = self.identity.read().storage_dir().to_path_buf();
+        let lock_path = dir.join(".instance");
+        let secret = crate::web_bridge::generate_local_secret();
+        self.web_bridge.set_local_focus_secret(secret.clone());
+        let _ = std::fs::create_dir_all(&dir);
+        let content = format!("{port}:{secret}\n");
+        if std::fs::write(&lock_path, content).is_ok() {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = std::fs::set_permissions(&lock_path, std::fs::Permissions::from_mode(0o600));
+            }
+        }
+    }
+
     pub fn shutdown(&self) {
+        let lock_path = self.identity.read().storage_dir().join(".instance");
+        let _ = std::fs::remove_file(lock_path);
         let _ = self.disconnect_session();
         self.web_bridge.shutdown();
         self.audio_engine.stop_pcm_broadcast();
@@ -1100,5 +1140,15 @@ impl WebBridgeHooks for DesktopController {
 
     fn on_web_bridge_changed(&self) {
         self.emit_state_snapshot();
+    }
+
+    fn focus_main_window(&self) {
+        if let Some(app) = self.app_handle.read().as_ref() {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.show();
+                let _ = w.set_focus();
+            }
+        }
     }
 }

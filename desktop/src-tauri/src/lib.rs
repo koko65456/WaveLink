@@ -178,6 +178,10 @@ pub fn run() {
         .try_init();
 
     let controller = DesktopController::initialize().expect("WaveLink initialization failed");
+    // Single-instance guard: if WaveLink is already running (e.g. in tray), bring it to front and exit cleanly.
+    if controller.check_or_register_single_instance() {
+        return;
+    }
     let ctrl_for_setup = Arc::clone(&controller);
     let ctrl_for_win = Arc::clone(&controller);
     let ctrl_for_tray = Arc::clone(&controller);
