@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">WaveLink</string>
+    <string name="slogan">صوتك. في كل مكان.</string>
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_devices">الأجهزة</string>
+    <string name="nav_connected">الجلسة</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="scanning_nearby">جارٍ البحث في الشبكة المحلية…</string>
+    <string name="no_devices_found">لم يتم العثور على أجهزة كمبيوتر WaveLink بعد.</string>
+    <string name="no_devices_hint">افتح WaveLink Desktop على الكمبيوتر المتصل بنفس الشبكة المحلية — لا حاجة لإدخال عنوان IP.</string>
+    <string name="connect">اتصال</string>
+    <string name="disconnect">قطع الاتصال</string>
+    <string name="mute">كتم</string>
+    <string name="unmute">إلغاء الكتم</string>
+    <string name="available">متاح</string>
+    <string name="busy">مشغول</string>
+    <string name="connected">متصل</string>
+    <string name="connecting">جارٍ الاتصال…</string>
+    <string name="pairing_title">أدخل رمز الإقران</string>
+    <string name="pairing_subtitle">أدخل الرمز المكوّن من 6 أرقام الظاهر على الكمبيوتر وتحقق من تطابق رمز الأمان.</string>
+    <string name="audio_settings">إعدادات الصوت</string>
+    <string name="network_settings">إعدادات الشبكة</string>
+    <string name="trusted_devices">الأجهزة الموثوقة</string>
+    <string name="permissions">الأذونات</string>
+    <string name="diagnostics">التشخيص المباشر</string>
+    <string name="about_wavelink">حول WaveLink</string>
+    <string name="notification_channel_name">بث الصوت WaveLink</string>
+    <string name="notification_title">بث WaveLink الصوتي نشط</string>
+</resources>

@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WaveLink — Your Sound. Everywhere.</title>
+  <meta name="description" content="WaveLink — بث الصوت لاسلكيًا عبر الشبكة المحلية بين الكمبيوتر وهاتف أندرويد مجانًا وبدون إنترنت أو IP. متوفر لويندوز، ماك، كل توزيعات لينكس، وأندرويد." />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #09090f;
+      --bg-elev: #11111b;
+      --bg-card: #161624;
+      --bg-card-hover: #1d1d30;
+      --border: #26263a;
+      --text: #f4f4f8;
+      --muted: #a1a1b5;
+      --accent: #8b5cf6;
+      --accent-2: #a78bfa;
+      --accent-dark: #6d28d9;
+      --accent-soft: rgba(139, 92, 246, 0.14);
+      --green: #10b981;
+      --amber: #f59e0b;
+      --shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    }
+    [data-theme="light"] {
+      --bg: #f8f8fc;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f3f1ff;
+      --border: #e4e4ee;
+      --text: #14141f;
+      --muted: #5b5b70;
+      --accent: #7c3aed;
+      --accent-2: #6d28d9;
+      --accent-dark: #5b21b6;
+      --accent-soft: rgba(124, 58, 237, 0.1);
+      --shadow: 0 14px 40px rgba(30, 20, 70, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Cairo', 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      overflow-x: hidden;
+      transition: background 0.2s, color 0.2s;
+    }
+    html[dir="ltr"] body { font-family: 'Inter', 'Cairo', system-ui, sans-serif; }
+    code, pre, .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    /* Subtle Ambient Glow */
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      background:
+        radial-gradient(600px circle at 15% 10%, rgba(139, 92, 246, 0.18), transparent 60%),
+        radial-gradient(500px circle at 85% 18%, rgba(109, 40, 217, 0.14), transparent 60%);
+    }
+
+    .container { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+
+    /* Navbar */
+    nav {
+      position: sticky; top: 0; z-index: 40;
+      backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 68px; gap: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: inherit; }
+    .brand-title { font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; }
+    .brand-tag {
+      font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent-2);
+    }
+    .nav-links { display: flex; align-items: center; gap: 22px; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none; font-size: 0.92rem; font-weight: 600;
+      transition: color 0.15s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+    .pill-btn {
+      border: 1px solid var(--border); background: var(--bg-card); color: var(--text);
+      border-radius: 10px; padding: 7px 12px; font-size: 0.84rem; font-weight: 600;
+      cursor: pointer; font-family: inherit; transition: all 0.15s;
+    }
+    .pill-btn:hover { border-color: var(--accent); background: var(--bg-card-hover); }
+
+    @media (max-width: 780px) { .nav-links { display: none; } }
+
+    /* Hero */
+    .hero { padding: 74px 0 48px; text-align: center; }
+    .badge-row {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+      color: var(--accent-2); padding: 6px 14px; border-radius: 999px;
+      font-size: 0.84rem; font-weight: 700; margin-bottom: 22px;
+    }
+    .badge-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+    h1 {
+      font-size: clamp(2.1rem, 5vw, 3.6rem);
+      font-weight: 800; line-height: 1.18; letter-spacing: -0.02em;
+      max-width: 820px; margin: 0 auto 18px;
+    }
+    .gradient-text {
+      background: linear-gradient(135deg, #c4b5fd 0%, #8b5cf6 55%, #6d28d9 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .hero-sub {
+      color: var(--muted); font-size: clamp(1rem, 2vw, 1.18rem);
+      max-width: 680px; margin: 0 auto 30px;
+    }
+    .hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 34px; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: #fff; text-decoration: none; font-weight: 700; font-size: 1rem;
+      padding: 14px 26px; border-radius: 14px; border: none; cursor: pointer;
+      box-shadow: 0 10px 30px rgba(124, 58, 237, 0.35);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(124, 58, 237, 0.5); }
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--bg-card); border: 1px solid var(--border); color: var(--text);
+      text-decoration: none; font-weight: 700; font-size: 0.98rem;
+      padding: 14px 22px; border-radius: 14px; transition: all 0.15s;
+    }
+    .btn-secondary:hover { border-color: var(--accent); background: var(--bg-card-hover); }
+
+    /* Animated Waveform Bar Strip */
+    .wave-strip {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      height: 54px; margin: 14px auto 0;
+    }
+    .wave-bar {
+      width: 5px; border-radius: 99px;
+      background: linear-gradient(180deg, var(--accent-2), var(--accent-dark));
+      animation: wavePulse 1.3s ease-in-out infinite;
+    }
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(0.35); opacity: 0.65; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    /* Section */
+    section { padding: 54px 0; }
+    .section-head { text-align: center; max-width: 700px; margin: 0 auto 38px; }
+    .section-head h2 { font-size: clamp(1.55rem, 3vw, 2.2rem); font-weight: 800; margin-bottom: 10px; }
+    .section-head p { color: var(--muted); font-size: 0.98rem; }
+
+    /* Download Platform Cards */
+    .downloads-grid {
+      display: grid; gap: 20px;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    }
+    .os-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 22px; padding: 24px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      box-shadow: var(--shadow); transition: border-color 0.2s, transform 0.2s;
+      position: relative;
+    }
+    .os-card:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); transform: translateY(-3px); }
+    .os-card.recommended {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent), var(--shadow);
+    }
+    .rec-ribbon {
+      position: absolute; top: 14px; inset-inline-end: 14px;
+      font-size: 0.72rem; font-weight: 800; padding: 3px 10px; border-radius: 999px;
+      background: var(--accent); color: #fff;
+    }
+    .os-header { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .os-icon {
+      width: 48px; height: 48px; border-radius: 14px;
+      background: var(--accent-soft); color: var(--accent-2);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .os-title { font-size: 1.15rem; font-weight: 800; }
+    .os-req { font-size: 0.8rem; color: var(--muted); }
+    .os-desc { font-size: 0.88rem; color: var(--muted); margin-bottom: 18px; }
+    .dl-list { display: flex; flex-direction: column; gap: 9px; }
+    .dl-btn {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 14px; border-radius: 12px; text-decoration: none;
+      background: var(--bg-elev); border: 1px solid var(--border); color: var(--text);
+      font-weight: 700; font-size: 0.88rem; transition: all 0.15s;
+    }
+    .dl-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .dl-btn.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      border-color: transparent; color: #fff;
+    }
+    .dl-btn.primary:hover { filter: brightness(1.08); }
+    .dl-meta { font-size: 0.75rem; opacity: 0.82; font-weight: 500; }
+
+    /* Linux 1-liner box */
+    .cmd-box {
+      margin-top: 22px; background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 18px 20px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .cmd-code {
+      direction: ltr; text-align: left; font-size: 0.82rem; color: var(--accent-2);
+      overflow-x: auto; max-width: 100%; white-space: nowrap;
+    }
+
+    /* QR Box inside Android Card */
+    .qr-wrap {
+      margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .qr-img {
+      width: 68px; height: 68px; border-radius: 10px; background: #fff; padding: 4px; flex-shrink: 0;
+    }
+
+    /* Modes & Feature Grid */
+    .grid-3 { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 22px;
+    }
+    .card h3 { font-size: 1.05rem; font-weight: 800; margin-bottom: 8px; }
+    .card p { font-size: 0.9rem; color: var(--muted); }
+    .step-num {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--accent-soft); color: var(--accent-2);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 800; margin-bottom: 12px;
+    }
+
+    /* FAQ */
+    .faq-list { max-width: 820px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    details.faq {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px 20px;
+    }
+    details.faq summary { font-weight: 700; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    details.faq summary::after { content: "+"; font-size: 1.2rem; color: var(--accent-2); }
+    details.faq[open] summary::after { content: "−"; }
+    details.faq p { margin-top: 10px; font-size: 0.9rem; color: var(--muted); }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border); padding: 34px 0 44px;
+      color: var(--muted); font-size: 0.88rem;
+    }
+    .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+    .footer-links a { color: var(--muted); text-decoration: none; }
+    .footer-links a:hover { color: var(--accent-2); }
+  </style>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <nav>
+    <div class="container nav-inner">
+      <a class="brand" href="#">
+        <img src="./favicon.svg" alt="WaveLink" width="34" height="34" />
+        <span class="brand-title">WaveLink</span>
+        <span class="brand-tag mono" id="nav-version">v0.1.0</span>
+      </a>
+      <div class="nav-links">
+        <a href="#downloads" data-i18n="navDownloads">التحميل</a>
+        <a href="#modes" data-i18n="navModes">أوضاع البث</a>
+        <a href="#howto" data-i18n="navHowto">كيف يعمل</a>
+        <a href="#security" data-i18n="navSecurity">الأمان</a>
+        <a href="#faq" data-i18n="navFaq">الأسئلة الشائعة</a>
+      </div>
+      <div class="nav-actions">
+        <button class="pill-btn" id="lang-toggle" title="Switch Language">English</button>
+        <button class="pill-btn" id="theme-toggle" title="Toggle Theme">☀️</button>
+        <a class="pill-btn" href="https://github.com/koko65456/WaveLink" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="container">
+      <div class="badge-row">
+        <span class="badge-dot"></span>
+        <span data-i18n="heroBadge">مجاني • بدون حسابات • بدون إنترنت • بدون كتابة IP</span>
+      </div>
+      <h1>
+        <span data-i18n="heroTitle1">صوتك. في كل مكان.</span><br />
+        <span class="gradient-text" data-i18n="heroTitle2">بث صوت لاسلكي فوري لكل الأنظمة</span>
+      </h1>
+      <p class="hero-sub" data-i18n="heroSub">
+        حوّل هاتف الأندرويد إلى سماعة لاسلكية أو مايكروفون للكمبيوتر عبر شبكة الواي فاي المحلية باكتشاف تلقائي كامل وتشفير طرف-لطرف — متوفر لويندوز، ماك، كل توزيعات لينكس، وأندرويد.
+      </p>
+      <div class="hero-cta">
+        <a class="btn-primary" id="smart-cta" href="#downloads">
+          <span id="smart-cta-label" data-i18n="heroDownloadBtn">تحميل WaveLink الآن</span>
+        </a>
+        <a class="btn-secondary" href="https://github.com/koko65456/WaveLink/releases" target="_blank" rel="noopener" data-i18n="heroAllReleases">
+          جميع الإصدارات على GitHub
+        </a>
+      </div>
+      <div class="wave-strip" aria-hidden="true">
+        <div class="wave-bar" style="height:20px;animation-delay:0.0s"></div>
+        <div class="wave-bar" style="height:36px;animation-delay:0.1s"></div>
+        <div class="wave-bar" style="height:50px;animation-delay:0.2s"></div>
+        <div class="wave-bar" style="height:30px;animation-delay:0.3s"></div>
+        <div class="wave-bar" style="height:46px;animation-delay:0.4s"></div>
+        <div class="wave-bar" style="height:54px;animation-delay:0.5s"></div>
+        <div class="wave-bar" style="height:38px;animation-delay:0.6s"></div>
+        <div class="wave-bar" style="height:26px;animation-delay:0.7s"></div>
+        <div class="wave-bar" style="height:44px;animation-delay:0.8s"></div>
+        <div class="wave-bar" style="height:32px;animation-delay:0.9s"></div>
+        <div class="wave-bar" style="height:20px;animation-delay:1.0s"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Multi-OS Downloads Section -->
+  <section id="downloads">
+    <div class="container">
+      <div class="section-head">
+        <h2 data-i18n="dlTitle">حمّل WaveLink لنظامك</h2>
+        <p data-i18n="dlSub">ثبّت تطبيق الديسكتوب على كمبيوترك وتطبيق الأندرويد على موبايلك — النسخ مبنية تلقائيًا لكل نظام مع التحقق ببصمة SHA-256.</p>
+      </div>
+
+      <div class="downloads-grid">
+        <!-- Android Card -->
+        <article class="os-card" id="card-android">
+          <div>
+            <div class="os-header">
+              <div class="os-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+              </div>
+              <div>
+                <div class="os-title">Android</div>
+                <div class="os-req">Android 10+ (API 29+)</div>
+              </div>
+            </div>
+            <p class="os-desc" data-i18n="androidDesc">
+              استقبل صوت الكمبيوتر بسماعة الهاتف أو استخدم مايكروفون الموبايل كمايكروفون للكمبيوتر باكتشاف تلقائي كامل.
+            </p>
+            <div class="dl-list">
+              <a class="dl-btn primary" id="dl-android-apk" href="https://github.com/koko65456/WaveLink/releases/latest">
+                <span data-i18n="btnAndroidApk">تحميل Android APK</span>
+                <span class="dl-meta mono" id="size-android">APK</span>
+              </a>
+            </div>
+          </div>
+          <div class="qr-wrap">
+            <img class="qr-img" id="android-qr" alt="QR Code Android APK" />
+            <div style="font-size:0.78rem;color:var(--muted)" data-i18n="qrHint">
+              امسح الكود بكاميرا موبايلك لتحميل الـ APK مباشرة بدون كابل.
+            </div>
+          </div>
+        </article>
+
+        <!-- Windows Card -->
+        <article class="os-card" id="card-windows">
+          <div>
+            <div class="os-header">
+              <div class="os-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5L10.8 4.4V11.5H3V5.5ZM11.8 4.2L21 3V11.5H11.8V4.2ZM3 12.5H10.8V19.6L3 18.5V12.5ZM11.8 12.5H21V21L11.8 19.8V12.5Z"/></svg>
+              </div>
+              <div>
+                <div class="os-title">Windows</div>
+                <div class="os-req">Windows 10 &amp; 11 (64-bit)</div>
+              </div>
+            </div>
+            <p class="os-desc" data-i18n="windowsDesc">
+              التقاط مباشر لصوت النظام عبر Windows WASAPI Loopback بدون أي تعريفات إضافية، مع دعم المايكروفون والـ System Tray.
+            </p>
+            <div class="dl-list">
+              <a class="dl-btn primary" id="dl-win-exe" href="https://github.com/koko65456/WaveLink/releases/latest">
+                <span data-i18n="btnWinExe">مثبّت ويندوز (.exe)</span>
+                <span class="dl-meta mono" id="size-win-exe">NSIS</span>
+              </a>
+              <a class="dl-btn" id="dl-win-msi" href="https://github.com/koko65456/WaveLink/releases/latest">
+                <span data-i18n="btnWinMsi">حزمة ويندوز (.msi)</span>
+                <span class="dl-meta mono" id="size-win-msi">MSI</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
+        <!-- macOS Card -->
+        <article class="os-card" id="card-macos">
+          <div>
+            <div class="os-header">
+              <div class="os-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.5 6.4c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.7-.14 1.86-1.01 2.96 1.07.08 2.16-.54 2.83-1.34"/></svg>
+              </div>
+              <div>
+                <div class="os-title">macOS</div>
+                <div class="os-req">macOS 12+ (Apple Silicon &amp; Intel)</div>
+              </div>
+            </div>
+            <p class="os-desc" data-i18n="macDesc">
+              نسخ أصلية لأجهزة Mac M1–M4 و Intel مع CoreAudio ومدمجة بـ libopus (تعمل فورًا بدون الحاجة لـ Homebrew).
+            </p>
+            <div class="dl-list">
+              <a class="dl-btn primary" id="dl-mac-arm" href="https://github.com/koko65456/WaveLink/releases/latest">
+                <span data-i18n="btnMacArm">Apple Silicon (M1–M4)</span>
+                <span class="dl-meta mono" id="size-mac-arm">DMG</span>
+              </a>
+              <a class="dl-btn" id="dl-mac-x64" href="https://github.com/koko65456/WaveLink/releases/latest">
+                <span data-i18n="btnMacIntel">Mac Intel (x64)</span>
+                <span class="dl-meta mono" id="size-mac-x64">DMG</span>
+              </a>
+            </div>
+          </div>
+        </article>
+
+        <!-- All Linux Distributions Card -->
+        <article class="os-card" id="card-linux">
+          <div>
+            <div class="os-header">
+              <div class="os-icon">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20h8M12 18v2"/><path d="M7 9l3 2.5L7 14M12 14h5"/></svg>
+              </div>
+              <div>
+                <div class="os-title" data-i18n="linuxTitle">كل توزيعات لينكس</div>
+                <div class="os-req">Fedora • Ubuntu • Debian • Arch • Mint • openSUSE</div>
+              </div>
+            </div>
+            <p class="os-desc" data-i18n="linuxDesc">
+              دعم أصلي لـ PipeWire (مع مايكروفون افتراضي تلقائي) وبديل تلقائي لـ ALSA/PulseAudio على كل التوزيعات.
+            </p>
+            <div class="dl-list">
+              <a class="dl-btn primary" id="dl-linux-appimage" href="https://github.com/koko65456/WaveLink/releases/latest">
+                <span data-i18n="btnLinuxAppImage">Universal Linux (.AppImage)</span>
+                <span class="dl-meta mono" id="size-linux-appimage">ALL DISTROS</span>
+              </a>
+              <a class="dl-btn" id="dl-linux-deb" href="https://github.com/koko65456/WaveLink/releases/latest">
+                <span>Ubuntu / Debian / Mint (.deb)</span>
+                <span class="dl-meta mono" id="size-linux-deb">DEB</span>
+              </a>
+              <a class="dl-btn" id="dl-linux-rpm" href="https://github.com/koko65456/WaveLink/releases/latest">
+                <span>Fedora / openSUSE / RHEL (.rpm)</span>
+                <span class="dl-meta mono" id="size-linux-rpm">RPM</span>
+              </a>
+              <a class="dl-btn" id="dl-linux-tar" href="https://github.com/koko65456/WaveLink/releases/latest">
+                <span data-i18n="btnLinuxTar">أرشيف محمول + سكربت تثبيت (.tar.gz)</span>
+                <span class="dl-meta mono" id="size-linux-tar">TAR.GZ</span>
+              </a>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- One-line Linux Terminal Installer -->
+      <div class="cmd-box">
+        <div>
+          <div style="font-size:0.84rem;font-weight:700;margin-bottom:4px" data-i18n="linuxOneLinerTitle">
+            تثبيت سريع بسطر واحد على أي توزيعة لينكس (بدون sudo):
+          </div>
+          <div class="cmd-code mono" id="linux-cmd">
+            curl -fsSL https://github.com/koko65456/WaveLink/releases/latest/download/WaveLink-v0.1.0-linux-x86_64.tar.gz | tar -xz &amp;&amp; ./wavelink-linux-x86_64/install.sh
+          </div>
+        </div>
+        <button class="pill-btn" id="copy-cmd-btn" data-i18n="copyCmd">نسخ الأمر</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 Streaming Modes -->
+  <section id="modes">
+    <div class="container">
+      <div class="section-head">
+        <h2 data-i18n="modesTitle">5 أوضاع بث صوتي حقيقية</h2>
+        <p data-i18n="modesSub">بجودة Opus من 32 إلى 256 kbps مع معدل عينة حتى 48 kHz ومخزن مؤقت متكيّف ضد التقطيع.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <h3 data-i18n="m1t">صوت الكمبيوتر ← أندرويد</h3>
+          <p data-i18n="m1d">استخدم هاتفك وسماعاتك المتصلة به كسماعة لاسلكية فورية للكمبيوتر أثناء المشاهدة أو اللعب.</p>
+        </div>
+        <div class="card">
+          <h3 data-i18n="m2t">مايكروفون أندرويد ← الكمبيوتر</h3>
+          <p data-i18n="m2d">حوّل هاتفك إلى مايكروفون لاسلكي احترافي يظهر داخل Discord و OBS والمتصفح (بمايكروفون PipeWire افتراضي على لينكس).</p>
+        </div>
+        <div class="card">
+          <h3 data-i18n="m3t">بث ثنائي الاتجاه (Full Duplex)</h3>
+          <p data-i18n="m3d">اسمع الكمبيوتر وتكلم من مايكروفون الموبايل في نفس اللحظة مع تحكم مستقل في الصوت والكتم وحماية من الصدى.</p>
+        </div>
+        <div class="card">
+          <h3 data-i18n="m4t">مايكروفون الكمبيوتر ← أندرويد</h3>
+          <p data-i18n="m4d">انقل صوت المايكروفون المتصل بالكمبيوتر مباشرة إلى هاتفك بجودة عالية وتأخير منخفض.</p>
+        </div>
+        <div class="card">
+          <h3 data-i18n="m5t">صوت تطبيقات أندرويد ← الكمبيوتر</h3>
+          <p data-i18n="m5d">شارك صوت تطبيقات أندرويد المسموح بالتقاطها إلى سماعات الكمبيوتر عبر AudioPlaybackCapture مع احترام سياسات DRM.</p>
+        </div>
+        <div class="card">
+          <h3 data-i18n="m6t">تشخيص حقيقي لحظي</h3>
+          <p data-i18n="m6d">شاهد زمن الاستجابة الفعلي (Latency)، التذبذب (Jitter)، نسبة فقدان الحزم، ومعدل البت المقاس لحظة بلحظة بدون أرقام وهمية.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3-Step Quick Start -->
+  <section id="howto">
+    <div class="container">
+      <div class="section-head">
+        <h2 data-i18n="howTitle">ابدأ في 30 ثانية بدون إعدادات معقدة</h2>
+        <p data-i18n="howSub">لا حاجة لحسابات سحابية أو كتابة عنوان IP يدويًا.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="step-num">1</div>
+          <h3 data-i18n="s1t">ثبّت WaveLink</h3>
+          <p data-i18n="s1d">ثبّت نسخة الديسكتوب على كمبيوترك (ويندوز / ماك / لينكس) وملف الـ APK على هاتفك الأندرويد.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">2</div>
+          <h3 data-i18n="s2t">نفس شبكة الواي فاي</h3>
+          <p data-i18n="s2d">افتح التطبيق على الجهازين — سيظهر الكمبيوتر تلقائيًا عبر mDNS مع نظام اكتشاف UDP احتياطي.</p>
+        </div>
+        <div class="card">
+          <div class="step-num">3</div>
+          <h3 data-i18n="s3t">اقترن برمز 6 أرقام وابدأ البث</h3>
+          <p data-i18n="s3d">أكّد رمز الإقران لمرة واحدة فقط لتوثيق الجهاز، وبعدها يتصل فورًا بضغطة واحدة وبأمان كامل.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Security Section -->
+  <section id="security">
+    <div class="container">
+      <div class="section-head">
+        <h2 data-i18n="secTitle">أمان حقيقي وتشفير كامل داخل شبكتك</h2>
+        <p data-i18n="secSub">صوتك لا يغادر شبكتك المحلية أبدًا — صفر خوادم خارجية وصفر تتبّع.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <h3 class="mono">X25519 + Ed25519</h3>
+          <p data-i18n="sec1">تبادل مفاتيح مؤقت لكل جلسة وتوقيع هوية الجهاز لمنع هجمات الوسيط (MITM) وتنبيهك فورًا لو تغيّرت هوية أي جهاز.</p>
+        </div>
+        <div class="card">
+          <h3 class="mono">ChaCha20-Poly1305</h3>
+          <p data-i18n="sec2">تشفير وتوثيق كامل لكل حزمة تحكم TCP ولكل حزمة صوت UDP مع حماية ضد إعادة التشغيل (Anti-Replay 64-packet window).</p>
+        </div>
+        <div class="card">
+          <h3 data-i18n="sec3t">إدارة الأجهزة الموثوقة</h3>
+          <p data-i18n="sec3">تقدر تعيد تسمية الأجهزة، توقف الاتصال التلقائي، أو تسحب صلاحية أي جهاز (Revoke) في أي لحظة.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq">
+    <div class="container">
+      <div class="section-head">
+        <h2 data-i18n="faqTitle">الأسئلة الشائعة</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq">
+          <summary data-i18n="f1q">هل يحتاج WaveLink اتصالًا بالإنترنت؟</summary>
+          <p data-i18n="f1a">لا إطلاقًا. يعمل البرنامج بنسبة 100% عبر الشبكة المحلية (Wi-Fi أو كابل Ethernet مع Wi-Fi على نفس الراوتر) ولا يتصل بأي خادم سحابي.</p>
+        </details>
+        <details class="faq">
+          <summary data-i18n="f2q">لماذا يطلب أندرويد السماح بتثبيت تطبيقات من مصدر خارجي؟</summary>
+          <p data-i18n="f2a">لأن ملف الـ APK محمّل مباشرة من GitHub Releases وليس من متجر Google Play. فعّل «السماح من هذا المصدر» للمتصفح أو مدير الملفات ثم اضغط تثبيت.</p>
+        </details>
+        <details class="faq">
+          <summary data-i18n="f3q">كيف ألتقط صوت النظام على macOS؟</summary>
+          <p data-i18n="f3a">على ويندوز (WASAPI) ولينكس (PipeWire) يعمل التقاط صوت النظام مباشرة بدون إضافات. أما على macOS فيتطلب نظام Apple تثبيت جهاز Loopback مجاني مثل BlackHole 2ch واختياره من صفحة Audio Devices.</p>
+        </details>
+        <details class="faq">
+          <summary data-i18n="f4q">الجهاز لم يظهر تلقائيًا في القائمة — ماذا أفعل؟</summary>
+          <p data-i18n="f4a">تأكد أن الهاتف والكمبيوتر على نفس الشبكة (وليس شبكة ضيوف معزولة AP Isolation)، وتأكد من السماح بالوصول للشبكة المحلية (LAN) لو كنت تشغّل VPN.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong>WaveLink</strong> — <span data-i18n="footerSlogan">صوتك. في كل مكان.</span> • MIT License
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/koko65456/WaveLink" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/koko65456/WaveLink/releases" target="_blank" rel="noopener" data-i18n="releasesLink">الإصدارات</a>
+        <a href="https://github.com/koko65456/WaveLink/blob/main/docs/installation.md" target="_blank" rel="noopener" data-i18n="docsLink">دليل التثبيت</a>
+        <a href="https://github.com/koko65456/WaveLink/blob/main/docs/security.md" target="_blank" rel="noopener" data-i18n="secLink">الأمان</a>
+        <a href="https://github.com/koko65456/WaveLink/blob/main/docs/troubleshooting.md" target="_blank" rel="noopener" data-i18n="helpLink">حل المشاكل</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const REPO = "koko65456/WaveLink";
+    const FALLBACK_TAG = "v0.1.0";
+
+    const I18N = {
+      ar: {
+        navDownloads: "التحميل",
+        navModes: "أوضاع البث",
+        navHowto: "كيف يعمل",
+        navSecurity: "الأمان",
+        navFaq: "الأسئلة الشائعة",
+        heroBadge: "مجاني • مفتوح المصدر • بدون إنترنت • بدون IP",
+        heroTitle1: "صوتك. في كل مكان.",
+        heroTitle2: "بث صوت لاسلكي فوري لكل الأنظمة",
+        heroSub: "حوّل هاتف الأندرويد إلى سماعة لاسلكية أو مايكروفون للكمبيوتر عبر شبكة الواي فاي المحلية باكتشاف تلقائي كامل وتشفير طرف-لطرف — متوفر لويندوز، ماك، كل توزيعات لينكس، وأندرويد.",
+        heroDownloadBtn: "تحميل WaveLink الآن",
+        heroAllReleases: "جميع الإصدارات على GitHub",
+        dlTitle: "حمّل WaveLink لنظامك",
+        dlSub: "ثبّت نسخة الكمبيوتر على جهازك ونسخة الأندرويد على موبايلك — مبنية لكل نظام مع التحقق ببصمة SHA-256.",
+        androidDesc: "استقبل صوت الكمبيوتر بسماعة الهاتف أو استخدم مايكروفون الموبايل كمايكروفون للكمبيوتر باكتشاف تلقائي كامل.",
+        btnAndroidApk: "تحميل Android APK",
+        qrHint: "امسح الكود بكاميرا موبايلك لتحميل الـ APK مباشرة بدون كابل.",
+        windowsDesc: "التقاط مباشر لصوت النظام عبر Windows WASAPI Loopback بدون تعريفات إضافية، مع دعم المايكروفون والـ System Tray.",
+        btnWinExe: "مثبّت ويندوز (.exe)",
+        btnWinMsi: "حزمة ويندوز (.msi)",
+        macDesc: "نسخ أصلية لأجهزة Mac Apple Silicon (M1–M4) و Intel مع CoreAudio ومكتبة Opus مدمجة بالكامل.",
+        btnMacArm: "Apple Silicon (M1–M4)",
+        btnMacIntel: "Mac Intel (x64)",
+        linuxTitle: "كل توزيعات لينكس",
+        linuxDesc: "دعم أصلي لـ PipeWire (مع مايكروفون افتراضي تلقائي) وبديل تلقائي لـ ALSA/PulseAudio على كل التوزيعات.",
+        btnLinuxAppImage: "نسخة شاملة لكل التوزيعات (.AppImage)",
+        btnLinuxTar: "أرشيف محمول + سكربت تثبيت (.tar.gz)",
+        linuxOneLinerTitle: "تثبيت سريع بسطر واحد على أي توزيعة لينكس (بدون sudo):",
+        copyCmd: "نسخ الأمر",
+        copied: "تم النسخ ✓",
+        modesTitle: "5 أوضاع بث صوتي حقيقية",
+        modesSub: "بجودة Opus من 32 إلى 256 kbps ومعدل عينة حتى 48 kHz ومخزن مؤقت متكيّف ضد التقطيع.",
+        m1t: "صوت الكمبيوتر ← أندرويد",
+        m1d: "استخدم هاتفك وسماعاتك المتصلة به كسماعة لاسلكية فورية للكمبيوتر أثناء المشاهدة أو اللعب.",
+        m2t: "مايكروفون أندرويد ← الكمبيوتر",
+        m2d: "حوّل هاتفك إلى مايكروفون لاسلكي احترافي يظهر داخل Discord و OBS والمتصفح (بمايكروفون PipeWire افتراضي على لينكس).",
+        m3t: "بث ثنائي الاتجاه (Full Duplex)",
+        m3d: "اسمع الكمبيوتر وتكلم من مايكروفون الموبايل في نفس اللحظة مع تحكم مستقل في الصوت والكتم وحماية من الصدى.",
+        m4t: "مايكروفون الكمبيوتر ← أندرويد",
+        m4d: "انقل صوت المايكروفون المتصل بالكمبيوتر مباشرة إلى هاتفك بجودة عالية وتأخير منخفض.",
+        m5t: "صوت تطبيقات أندرويد ← الكمبيوتر",
+        m5d: "شارك صوت تطبيقات أندرويد المسموح بالتقاطها إلى سماعات الكمبيوتر عبر AudioPlaybackCapture مع احترام سياسات DRM.",
+        m6t: "تشخيص حقيقي لحظي",
+        m6d: "شاهد زمن الاستجابة الفعلي (Latency)، التذبذب (Jitter)، نسبة فقدان الحزم، ومعدل البت المقاس لحظة بلحظة.",
+        howTitle: "ابدأ في 30 ثانية بدون إعدادات معقدة",
+        howSub: "لا حاجة لحسابات سحابية أو كتابة عنوان IP يدويًا.",
+        s1t: "ثبّت WaveLink",
+        s1d: "ثبّت نسخة الديسكتوب على كمبيوترك (ويندوز / ماك / لينكس) وملف الـ APK على هاتفك الأندرويد.",
+        s2t: "نفس شبكة الواي فاي",
+        s2d: "افتح التطبيق على الجهازين — سيظهر الكمبيوتر تلقائيًا عبر mDNS مع نظام اكتشاف UDP احتياطي.",
+        s3t: "اقترن برمز 6 أرقام وابدأ البث",
+        s3d: "أكّد رمز الإقران لمرة واحدة فقط لتوثيق الجهاز، وبعدها يتصل فورًا بضغطة واحدة وبأمان كامل.",
+        secTitle: "أمان حقيقي وتشفير كامل داخل شبكتك",
+        secSub: "صوتك لا يغادر شبكتك المحلية أبدًا — صفر خوادم خارجية وصفر تتبّع.",
+        sec1: "تبادل مفاتيح مؤقت لكل جلسة وتوقيع هوية الجهاز لمنع هجمات الوسيط (MITM) وتنبيهك فورًا لو تغيّرت هوية أي جهاز.",
+        sec2: "تشفير وتوثيق كامل لكل حزمة تحكم TCP ولكل حزمة صوت UDP مع حماية ضد إعادة التشغيل (Anti-Replay).",
+        sec3t: "إدارة الأجهزة الموثوقة",
+        sec3: "تقدر تعيد تسمية الأجهزة، توقف الاتصال التلقائي، أو تسحب صلاحية أي جهاز (Revoke) في أي لحظة.",
+        faqTitle: "الأسئلة الشائعة",
+        f1q: "هل يحتاج WaveLink اتصالًا بالإنترنت؟",
+        f1a: "لا إطلاقًا. يعمل البرنامج بنسبة 100% عبر الشبكة المحلية (Wi-Fi أو Ethernet مع Wi-Fi على نفس الراوتر) ولا يتصل بأي خادم سحابي.",
+        f2q: "لماذا يطلب أندرويد السماح بتثبيت تطبيقات من مصدر خارجي؟",
+        f2a: "لأن ملف الـ APK محمّل مباشرة من GitHub Releases وليس من Google Play. فعّل «السماح من هذا المصدر» ثم اضغط تثبيت.",
+        f3q: "كيف ألتقط صوت النظام على macOS؟",
+        f3a: "على ويندوز (WASAPI) ولينكس (PipeWire) يعمل التقاط صوت النظام مباشرة بدون إضافات. على macOS يتطلب نظام Apple تثبيت جهاز Loopback مجاني مثل BlackHole 2ch واختياره في Audio Devices.",
+        f4q: "الجهاز لم يظهر تلقائيًا في القائمة — ماذا أفعل؟",
+        f4a: "تأكد أن الهاتف والكمبيوتر على نفس الشبكة (وليس شبكة ضيوف معزولة AP Isolation)، واسمح بالوصول للشبكة المحلية (LAN) لو كنت تشغّل VPN.",
+        footerSlogan: "صوتك. في كل مكان.",
+        releasesLink: "الإصدارات",
+        docsLink: "دليل التثبيت",
+        secLink: "الأمان",
+        helpLink: "حل المشاكل",
+        recBadge: "موصى به لجهازك",
+        ctaAndroid: "تحميل WaveLink لأندرويد (APK)",
+        ctaWindows: "تحميل WaveLink لويندوز (.exe)",
+        ctaMac: "تحميل WaveLink لماك (.dmg)",
+        ctaLinux: "تحميل WaveLink للينكس (.AppImage)"
+      },
+      en: {
+        navDownloads: "Downloads",
+        navModes: "Streaming Modes",
+        navHowto: "How It Works",
+        navSecurity: "Security",
+        navFaq: "FAQ",
+        heroBadge: "Free • Open Source • 100% Offline LAN • No Manual IP",
+        heroTitle1: "Your Sound. Everywhere.",
+        heroTitle2: "Instant Wireless Audio for Every OS",
+        heroSub: "Turn your Android phone into a wireless speaker or microphone for your computer over local Wi-Fi with zero-config discovery and end-to-end encryption — available for Windows, macOS, all Linux distributions, and Android.",
+        heroDownloadBtn: "Download WaveLink",
+        heroAllReleases: "All GitHub Releases",
+        dlTitle: "Download WaveLink for Your Platform",
+        dlSub: "Install WaveLink Desktop on your computer and WaveLink Mobile on Android — native builds verified with SHA-256 checksums.",
+        androidDesc: "Stream computer audio to your phone headphones or use your phone mic as a wireless PC microphone with automatic discovery.",
+        btnAndroidApk: "Download Android APK",
+        qrHint: "Scan with your phone camera to download the APK directly without a cable.",
+        windowsDesc: "Native Windows WASAPI Loopback system audio capture with zero extra drivers, microphone streaming, and system tray integration.",
+        btnWinExe: "Windows Installer (.exe)",
+        btnWinMsi: "Windows Package (.msi)",
+        macDesc: "Native builds for Apple Silicon (M1–M4) and Intel Macs with CoreAudio and statically linked libopus (no Homebrew required).",
+        btnMacArm: "Apple Silicon (M1–M4)",
+        btnMacIntel: "Mac Intel (x64)",
+        linuxTitle: "All Linux Distributions",
+        linuxDesc: "Native PipeWire integration (including automatic virtual microphone) with seamless ALSA/PulseAudio fallback across every distro.",
+        btnLinuxAppImage: "Universal Linux (.AppImage)",
+        btnLinuxTar: "Portable Archive + Installer (.tar.gz)",
+        linuxOneLinerTitle: "One-line install on any Linux distro (no sudo required):",
+        copyCmd: "Copy Command",
+        copied: "Copied ✓",
+        modesTitle: "5 Real Audio Streaming Modes",
+        modesSub: "Opus encoding from 32 to 256 kbps, up to 48 kHz Stereo, with an adaptive jitter buffer and Packet Loss Concealment.",
+        m1t: "Desktop Audio → Android",
+        m1d: "Turn your Android phone and headphones into a low-latency wireless speaker for movies, music, and games.",
+        m2t: "Android Mic → Desktop",
+        m2d: "Use your Android microphone inside Discord, OBS, or browsers (creates a native PipeWire Virtual Microphone on Linux).",
+        m3t: "Two-Way Full Duplex",
+        m3d: "Listen to desktop audio and talk through your Android microphone simultaneously with independent controls and feedback isolation.",
+        m4t: "Desktop Mic → Android",
+        m4d: "Stream your desktop studio microphone directly to your Android device over your LAN.",
+        m5t: "Android Audio → Desktop",
+        m5d: "Share permitted Android playback audio to desktop speakers via AudioPlaybackCapture while respecting Android DRM policies.",
+        m6t: "Real-Time Diagnostics",
+        m6d: "Inspect live measured RTT latency, interarrival jitter, packet loss %, bitrate, buffer depth, and underruns — zero fake numbers.",
+        howTitle: "Ready in 30 Seconds",
+        howSub: "No cloud accounts, no sign-ups, and no typing IP addresses.",
+        s1t: "Install WaveLink",
+        s1d: "Install WaveLink Desktop (Windows / macOS / Linux) and the Android APK on your phone.",
+        s2t: "Join the Same Wi-Fi / LAN",
+        s2d: "Open both apps — your computer appears automatically via mDNS with controlled UDP fallback.",
+        s3t: "Verify 6-Digit Code & Stream",
+        s3d: "Confirm the one-time 6-digit pairing code to trust the device, then connect in one tap.",
+        secTitle: "Built-In End-to-End LAN Security",
+        secSub: "Your audio never leaves your local network — zero cloud servers and zero tracking.",
+        sec1: "Fresh ephemeral X25519 keys per session and Ed25519 identity verification protect against MITM attacks and alert on identity changes.",
+        sec2: "ChaCha20-Poly1305 AEAD authenticates and encrypts every TCP control frame and UDP audio packet with 64-packet anti-replay protection.",
+        sec3t: "Trusted Device Management",
+        sec3: "Rename paired devices, toggle auto-connect, or revoke access at any time from either device.",
+        faqTitle: "Frequently Asked Questions",
+        f1q: "Does WaveLink require an internet connection?",
+        f1a: "No. WaveLink operates 100% over your local Wi-Fi or Ethernet LAN and never requires cloud servers or accounts.",
+        f2q: "Why does Android ask to allow installing from unknown sources?",
+        f2a: "Because the APK is downloaded directly from GitHub Releases rather than Google Play. Allow installs from your browser/files app to proceed.",
+        f3q: "How does system audio capture work on macOS?",
+        f3a: "Windows (WASAPI Loopback) and Linux (PipeWire) capture desktop audio out of the box. On macOS, install a free CoreAudio loopback driver like BlackHole 2ch and select it in Audio Devices.",
+        f4q: "My computer is not appearing automatically — what should I check?",
+        f4a: "Confirm both devices are on the same router/subnet (not an isolated guest Wi-Fi) and enable Local Network / LAN access if you are running a VPN.",
+        footerSlogan: "Your Sound. Everywhere.",
+        releasesLink: "Releases",
+        docsLink: "Installation Guide",
+        secLink: "Security",
+        helpLink: "Troubleshooting",
+        recBadge: "Recommended for You",
+        ctaAndroid: "Download for Android (APK)",
+        ctaWindows: "Download for Windows (.exe)",
+        ctaMac: "Download for macOS (.dmg)",
+        ctaLinux: "Download for Linux (.AppImage)"
+      }
+    };
+
+    let currentLang = localStorage.getItem("wl-lang") || "ar";
+    let detectedOS = detectOS();
+    let releaseAssets = {};
+
+    function detectOS() {
+      const ua = navigator.userAgent || "";
+      if (/Android/i.test(ua)) return "android";
+      if (/Win/i.test(ua)) return "windows";
+      if (/Mac/i.test(ua)) return "macos";
+      if (/Linux|X11/i.test(ua)) return "linux";
+      return "linux";
+    }
+
+    function fmtSize(bytes) {
+      if (!bytes) return "";
+      return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    }
+
+    function applyLanguage(lang) {
+      currentLang = lang;
+      localStorage.setItem("wl-lang", lang);
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      document.getElementById("lang-toggle").textContent = lang === "ar" ? "English" : "العربية";
+
+      const dict = I18N[lang];
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
+      });
+      highlightRecommendedOS();
+    }
+
+    function highlightRecommendedOS() {
+      document.querySelectorAll(".rec-ribbon").forEach((r) => r.remove());
+      document.querySelectorAll(".os-card").forEach((c) => c.classList.remove("recommended"));
+      const card = document.getElementById("card-" + detectedOS);
+      const dict = I18N[currentLang];
+      if (card) {
+        card.classList.add("recommended");
+        const rib = document.createElement("span");
+        rib.className = "rec-ribbon";
+        rib.textContent = dict.recBadge;
+        card.appendChild(rib);
+      }
+
+      const cta = document.getElementById("smart-cta");
+      const label = document.getElementById("smart-cta-label");
+      const map = {
+        android: { text: dict.ctaAndroid, url: releaseAssets.android || "#card-android" },
+        windows: { text: dict.ctaWindows, url: releaseAssets.winExe || "#card-windows" },
+        macos: { text: dict.ctaMac, url: releaseAssets.macArm || "#card-macos" },
+        linux: { text: dict.ctaLinux, url: releaseAssets.linuxAppImage || releaseAssets.linuxTar || "#card-linux" },
+      };
+      const picked = map[detectedOS] || map.linux;
+      label.textContent = picked.text;
+      cta.href = picked.url;
+    }
+
+    function bindAsset(elId, sizeId, asset, fallbackUrl) {
+      const el = document.getElementById(elId);
+      const sz = document.getElementById(sizeId);
+      if (asset) {
+        el.href = asset.browser_download_url;
+        if (sz && asset.size) sz.textContent = fmtSize(asset.size);
+      } else if (fallbackUrl) {
+        el.href = fallbackUrl;
+      }
+    }
+
+    async function loadLatestRelease() {
+      const baseRelease = `https://github.com/${REPO}/releases/latest`;
+      const defaultApkUrl = `https://github.com/${REPO}/releases/latest/download/WaveLink-${FALLBACK_TAG}-android.apk`;
+      setQr(defaultApkUrl);
+
+      try {
+        const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`);
+        if (!res.ok) return;
+        const rel = await res.json();
+        const tag = rel.tag_name || FALLBACK_TAG;
+        document.getElementById("nav-version").textContent = tag;
+
+        const assets = rel.assets || [];
+        const find = (re) => assets.find((a) => re.test(a.name));
+
+        const apk = find(/\.apk$/i);
+        const winExe = find(/setup\.exe$/i) || find(/\.exe$/i);
+        const winMsi = find(/\.msi$/i);
+        const macArm = find(/aarch64.*\.dmg$/i) || find(/arm64.*\.dmg$/i);
+        const macX64 = find(/x64.*\.dmg$/i) || find(/x86_64.*\.dmg$/i);
+        const appImage = find(/\.AppImage$/i);
+        const deb = find(/\.deb$/i);
+        const rpm = find(/\.rpm$/i);
+        const tar = find(/linux.*\.tar\.gz$/i);
+
+        releaseAssets = {
+          android: apk?.browser_download_url,
+          winExe: winExe?.browser_download_url,
+          macArm: macArm?.browser_download_url,
+          linuxAppImage: appImage?.browser_download_url,
+          linuxTar: tar?.browser_download_url,
+        };
+
+        bindAsset("dl-android-apk", "size-android", apk, baseRelease);
+        bindAsset("dl-win-exe", "size-win-exe", winExe, baseRelease);
+        bindAsset("dl-win-msi", "size-win-msi", winMsi, baseRelease);
+        bindAsset("dl-mac-arm", "size-mac-arm", macArm, baseRelease);
+        bindAsset("dl-mac-x64", "size-mac-x64", macX64, baseRelease);
+        bindAsset("dl-linux-appimage", "size-linux-appimage", appImage, baseRelease);
+        bindAsset("dl-linux-deb", "size-linux-deb", deb, baseRelease);
+        bindAsset("dl-linux-rpm", "size-linux-rpm", rpm, baseRelease);
+        bindAsset("dl-linux-tar", "size-linux-tar", tar, baseRelease);
+
+        if (apk) setQr(apk.browser_download_url);
+        if (tar) {
+          document.getElementById("linux-cmd").textContent =
+            `curl -fsSL ${tar.browser_download_url} | tar -xz && ./wavelink-linux-x86_64/install.sh`;
+        }
+        highlightRecommendedOS();
+      } catch (_) {
+        // Fallback links remain active
+      }
+    }
+
+    function setQr(url) {
+      const qr = document.getElementById("android-qr");
+      qr.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&data=${encodeURIComponent(url)}`;
+    }
+
+    // Theme & language handlers
+    const savedTheme = localStorage.getItem("wl-theme") || "dark";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    document.getElementById("theme-toggle").textContent = savedTheme === "dark" ? "☀️" : "🌙";
+
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("wl-theme", next);
+      document.getElementById("theme-toggle").textContent = next === "dark" ? "☀️" : "🌙";
+    });
+
+    document.getElementById("lang-toggle").addEventListener("click", () => {
+      applyLanguage(currentLang === "ar" ? "en" : "ar");
+    });
+
+    document.getElementById("copy-cmd-btn").addEventListener("click", async () => {
+      const cmd = document.getElementById("linux-cmd").textContent.trim();
+      try {
+        await navigator.clipboard.writeText(cmd);
+        const btn = document.getElementById("copy-cmd-btn");
+        btn.textContent = I18N[currentLang].copied;
+        setTimeout(() => { btn.textContent = I18N[currentLang].copyCmd; }, 1800);
+      } catch (_) {}
+    });
+
+    applyLanguage(currentLang);
+    loadLatestRelease();
+  </script>
+</body>
+</html>

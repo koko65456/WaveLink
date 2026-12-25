@@ -1,0 +1,279 @@
+name: WaveLink Multi-OS Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build & publish (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+env:
+  OPUS_VERSION: "1.5.2"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-linux:
+    name: Linux (AppImage, DEB, RPM, Portable tar.gz)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux Tauri, PipeWire, Opus & RPM build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libpipewire-0.3-dev libopus-dev libasound2-dev \
+            libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev \
+            libayatana-appindicator3-dev libssl-dev libxdo-dev \
+            libclang-dev clang pkg-config cmake patchelf rpm file
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run Rust workspace unit tests
+        run: cargo test --workspace --exclude wavelink-tests
+
+      - name: Build Desktop Frontend & Tauri Bundles (AppImage, DEB, RPM)
+        working-directory: desktop
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npm run build
+          npx tauri build --bundles deb,rpm,appimage
+
+      - name: Create portable Linux tar.gz archive
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$TAG" != v* ]]; then TAG="${{ github.event.inputs.tag || 'v0.1.0' }}"; fi
+          mkdir -p dist-artifacts/wavelink-linux-x86_64/icons
+          cp target/release/wavelink-desktop dist-artifacts/wavelink-linux-x86_64/wavelink
+          chmod 755 dist-artifacts/wavelink-linux-x86_64/wavelink
+          cp desktop/src-tauri/icons/{32x32.png,128x128.png,icon.png} dist-artifacts/wavelink-linux-x86_64/icons/
+          cp LICENSE dist-artifacts/wavelink-linux-x86_64/
+          cp scripts/install-desktop-linux.sh dist-artifacts/wavelink-linux-x86_64/install-from-repo.sh
+          cat > dist-artifacts/wavelink-linux-x86_64/install.sh <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+          mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications" \
+            "$HOME/.local/share/icons/hicolor/32x32/apps" \
+            "$HOME/.local/share/icons/hicolor/128x128/apps" \
+            "$HOME/.local/share/icons/hicolor/256x256/apps"
+          install -m 755 "$DIR/wavelink" "$HOME/.local/bin/wavelink"
+          install -m 644 "$DIR/icons/32x32.png" "$HOME/.local/share/icons/hicolor/32x32/apps/wavelink.png"
+          install -m 644 "$DIR/icons/128x128.png" "$HOME/.local/share/icons/hicolor/128x128/apps/wavelink.png"
+          install -m 644 "$DIR/icons/icon.png" "$HOME/.local/share/icons/hicolor/256x256/apps/wavelink.png"
+          cat > "$HOME/.local/share/applications/wavelink.desktop" <<DESK
+          [Desktop Entry]
+          Type=Application
+          Version=1.0
+          Name=WaveLink
+          GenericName=Wireless Audio Streaming
+          Comment=Your Sound. Everywhere.
+          Exec=$HOME/.local/bin/wavelink
+          Icon=wavelink
+          Terminal=false
+          Categories=AudioVideo;Audio;Network;
+          StartupNotify=true
+          StartupWMClass=wavelink-desktop
+          DESK
+          chmod 644 "$HOME/.local/share/applications/wavelink.desktop"
+          command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$HOME/.local/share/applications" || true
+          command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t "$HOME/.local/share/icons/hicolor" || true
+          echo "WaveLink installed! Open 'WaveLink' from your Applications menu or run 'wavelink'."
+          EOF
+          chmod +x dist-artifacts/wavelink-linux-x86_64/install.sh
+          tar -C dist-artifacts -czf "dist-artifacts/WaveLink-${TAG}-linux-x86_64.tar.gz" wavelink-linux-x86_64
+          rm -rf dist-artifacts/wavelink-linux-x86_64
+          find target/release/bundle -type f \( -name "*.deb" -o -name "*.rpm" -o -name "*.AppImage" \) -exec cp {} dist-artifacts/ \;
+          ls -lh dist-artifacts/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-installers
+          path: dist-artifacts/*
+
+  build-windows:
+    name: Windows 10/11 (EXE NSIS & MSI)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build static libopus for Windows MSVC
+        shell: pwsh
+        run: |
+          $url = "https://downloads.xiph.org/releases/opus/opus-$env:OPUS_VERSION.tar.gz"
+          Invoke-WebRequest -Uri $url -OutFile opus.tar.gz
+          tar -xzf opus.tar.gz
+          cmake -S "opus-$env:OPUS_VERSION" -B opus-build -A x64 `
+            -DBUILD_SHARED_LIBS=OFF -DOPUS_BUILD_TESTING=OFF -DOPUS_BUILD_PROGRAMS=OFF `
+            -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL
+          cmake --build opus-build --config Release --parallel
+          $libDir = (Resolve-Path "opus-build\Release").Path
+          echo "OPUS_STATIC_LIB_DIR=$libDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Run Rust workspace tests on Windows
+        run: cargo test --workspace --exclude wavelink-tests
+
+      - name: Build Windows Tauri Installers (NSIS EXE & MSI)
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          npx tauri build --bundles nsis,msi
+
+      - name: Collect Windows installers
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-artifacts | Out-Null
+          Get-ChildItem -Path target\release\bundle -Recurse -Include *.exe,*.msi | Copy-Item -Destination dist-artifacts\
+          Get-ChildItem dist-artifacts\
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installers
+          path: dist-artifacts/*
+
+  build-macos:
+    name: macOS (${{ matrix.label }})
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Apple Silicon (arm64)
+            rust_target: aarch64-apple-darwin
+            osx_arch: arm64
+          - label: Intel (x64)
+            rust_target: x86_64-apple-darwin
+            osx_arch: x86_64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust stable & target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - name: Build static libopus for macOS (${{ matrix.osx_arch }})
+        run: |
+          curl -fsSL "https://downloads.xiph.org/releases/opus/opus-${OPUS_VERSION}.tar.gz" -o opus.tar.gz
+          tar -xzf opus.tar.gz
+          cmake -S "opus-${OPUS_VERSION}" -B opus-build \
+            -DBUILD_SHARED_LIBS=OFF -DOPUS_BUILD_TESTING=OFF -DOPUS_BUILD_PROGRAMS=OFF \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="${{ matrix.osx_arch }}" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+          cmake --build opus-build --parallel
+          echo "OPUS_STATIC_LIB_DIR=$(pwd)/opus-build" >> "$GITHUB_ENV"
+
+      - name: Run Rust unit tests (native arm64)
+        if: matrix.osx_arch == 'arm64'
+        run: cargo test --workspace --exclude wavelink-tests
+
+      - name: Build macOS DMG installer (${{ matrix.rust_target }})
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          npx tauri build --target "${{ matrix.rust_target }}" --bundles dmg
+
+      - name: Collect macOS DMG
+        run: |
+          mkdir -p dist-artifacts
+          find "target/${{ matrix.rust_target }}/release/bundle/dmg" -type f -name "*.dmg" -exec cp {} dist-artifacts/ \;
+          ls -lh dist-artifacts/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.osx_arch }}-installers
+          path: dist-artifacts/*
+
+  build-android:
+    name: Android 10+ (APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Run Android Unit Tests & Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew :core:protocol:test :core:security:testDebugUnitTest :core:discovery:testDebugUnitTest :core:audio:testDebugUnitTest :app:assembleDebug --no-daemon
+
+      - name: Stage Android APK
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$TAG" != v* ]]; then TAG="${{ github.event.inputs.tag || 'v0.1.0' }}"; fi
+          mkdir -p dist-artifacts
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist-artifacts/WaveLink-${TAG}-android.apk"
+          ls -lh dist-artifacts/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: dist-artifacts/*
+
+  publish-release:
+    name: Publish Multi-OS GitHub Release
+    needs: [build-linux, build-windows, build-macos, build-android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all platform installers
+        uses: actions/download-artifact@v4
+        with:
+          path: all-artifacts
+          merge-multiple: true
+
+      - name: Compute SHA-256 checksums
+        working-directory: all-artifacts
+        run: |
+          sha256sum * > SHA256SUMS.txt
+          ls -lh
+          cat SHA256SUMS.txt
+
+      - name: Publish or Update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$TAG" != v* ]]; then TAG="${{ github.event.inputs.tag || 'v0.1.0' }}"; fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" all-artifacts/* --clobber
+          else
+            gh release create "$TAG" all-artifacts/* \
+              --title "WaveLink ${TAG} — Your Sound. Everywhere." \
+              --notes "Cross-platform release of WaveLink for Android 10+, Windows 10/11 (EXE/MSI), macOS (Apple Silicon & Intel DMG), and Linux (AppImage, DEB, RPM, portable tar.gz)."
+          fi

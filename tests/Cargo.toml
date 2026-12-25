@@ -1,0 +1,32 @@
+[package]
+name = "wavelink-tests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dev-dependencies]
+wavelink-protocol = { workspace = true }
+wavelink-network = { workspace = true }
+wavelink-audio = { workspace = true }
+tokio = { workspace = true }
+serde_json = { workspace = true }
+parking_lot = { workspace = true }
+base64 = { workspace = true }
+ed25519-dalek = { workspace = true }
+
+[[test]]
+name = "unit_protocol_vectors"
+path = "unit/protocol_vectors.rs"
+
+[[test]]
+name = "integration_end_to_end"
+path = "integration/end_to_end.rs"
+
+[[test]]
+name = "network_discovery_security"
+path = "network/discovery_and_security.rs"
+
+[[test]]
+name = "audio_pipeline_performance"
+path = "audio/pipeline_and_performance.rs"

@@ -1,0 +1,40 @@
+# Rust / Cargo
+/target/
+**/target/
+Cargo.lock.bak
+
+# Node / Tauri Frontend
+node_modules/
+**/node_modules/
+desktop/dist/
+desktop/dist-ssr/
+*.local
+
+# Android / Gradle
+android/.gradle/
+android/local.properties
+android/**/build/
+android/captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.jks
+*.keystore
+keystore.properties
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+
+# Logs & temporary artifacts
+*.log
+*.tmp
+.env
+.env.*

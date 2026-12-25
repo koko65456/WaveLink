@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wavelink.local/schemas/v1/control_messages.schema.json",
+  "title": "WaveLink Protocol v1 Control Payloads",
+  "type": "object",
+  "$defs": {
+    "Platform": {
+      "type": "string",
+      "enum": ["linux", "android", "windows", "macos"]
+    },
+    "Capability": {
+      "type": "string",
+      "enum": ["sys_cap", "mic_cap", "app_cap", "play", "virt_mic", "duplex"]
+    },
+    "StreamMode": {
+      "type": "string",
+      "enum": [
+        "desktop_to_android",
+        "android_mic_to_desktop",
+        "android_audio_to_desktop",
+        "desktop_mic_to_android",
+        "two_way"
+      ]
+    },
+    "LatencyPreset": {
+      "type": "string",
+      "enum": ["low_latency", "balanced", "high_quality", "custom"]
+    },
+    "AudioConfigPayload": {
+      "type": "object",
+      "required": ["sample_rate", "channels", "bitrate_bps", "frame_duration_ms", "preset", "auto_bitrate"],
+      "properties": {
+        "sample_rate": { "type": "integer", "enum": [16000, 24000, 44100, 48000] },
+        "channels": { "type": "integer", "enum": [1, 2] },
+        "bitrate_bps": { "type": "integer", "enum": [32000, 64000, 96000, 128000, 192000, 256000] },
+        "frame_duration_ms": { "type": "integer", "enum": [10, 20] },
+        "preset": { "$ref": "#/$defs/LatencyPreset" },
+        "custom_buffer_ms": { "type": ["integer", "null"], "minimum": 10, "maximum": 300 },
+        "auto_bitrate": { "type": "boolean" }
+      }
+    },
+    "DiscoverPayload": {
+      "type": "object",
+      "required": ["protocol", "protocol_version", "device_id", "service_port", "nonce"],
+      "properties": {
+        "protocol": { "const": "wavelink" },
+        "protocol_version": { "type": "integer", "const": 1 },
+        "device_id": { "type": "string", "minLength": 8, "maxLength": 64 },
+        "service_port": { "type": "integer", "minimum": 1024, "maximum": 65535 },
+        "nonce": { "type": "string", "minLength": 16, "maxLength": 64 }
+      }
+    },
+    "DiscoverResponsePayload": {
+      "type": "object",
+      "required": [
+        "protocol", "protocol_version", "device_id", "device_name",
+        "platform", "app_version", "capabilities", "control_port",
+        "identity_fingerprint", "status", "nonce"
+      ],
+      "properties": {
+        "protocol": { "const": "wavelink" },
+        "protocol_version": { "type": "integer", "const": 1 },
+        "device_id": { "type": "string" },
+        "device_name": { "type": "string", "maxLength": 64 },
+        "platform": { "$ref": "#/$defs/Platform" },
+        "app_version": { "type": "string" },
+        "capabilities": { "type": "array", "items": { "$ref": "#/$defs/Capability" } },
+        "control_port": { "type": "integer", "minimum": 1024, "maximum": 65535 },
+        "identity_fingerprint": { "type": "string", "minLength": 16, "maxLength": 16 },
+        "status": { "type": "string", "enum": ["avail", "busy"] },
+        "nonce": { "type": "string" }
+      }
+    },
+    "HelloPayload": {
+      "type": "object",
+      "required": [
+        "device_id", "device_name", "platform", "app_version",
+        "protocol_version", "capabilities", "identity_pubkey_b64",
+        "ephemeral_pubkey_b64", "nonce_b64"
+      ],
+      "properties": {
+        "device_id": { "type": "string" },
+        "device_name": { "type": "string", "maxLength": 64 },
+        "platform": { "$ref": "#/$defs/Platform" },
+        "app_version": { "type": "string" },
+        "protocol_version": { "type": "integer", "const": 1 },
+        "capabilities": { "type": "array", "items": { "$ref": "#/$defs/Capability" } },
+        "identity_pubkey_b64": { "type": "string" },
+        "ephemeral_pubkey_b64": { "type": "string" },
+        "nonce_b64": { "type": "string" }
+      }
+    },
+    "SessionStartPayload": {
+      "type": "object",
+      "required": ["mode", "client_udp_port", "audio_config"],
+      "properties": {
+        "mode": { "$ref": "#/$defs/StreamMode" },
+        "client_udp_port": { "type": "integer", "minimum": 1024, "maximum": 65535 },
+        "audio_config": { "$ref": "#/$defs/AudioConfigPayload" }
+      }
+    },
+    "ErrorPayload": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "PROTOCOL_MISMATCH",
+            "MALFORMED_PACKET",
+            "RATE_LIMITED",
+            "UNAUTHORIZED",
+            "PAIRING_REQUIRED",
+            "PAIRING_FAILED",
+            "PAIRING_EXPIRED",
+            "IDENTITY_CHANGED",
+            "DEVICE_REVOKED",
+            "UNSUPPORTED_CODEC",
+            "AUDIO_DEVICE_UNAVAILABLE",
+            "SESSION_BUSY",
+            "INTERNAL_ERROR"
+          ]
+        },
+        "message": { "type": "string" }
+      }
+    }
+  }
+}

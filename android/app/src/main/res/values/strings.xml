@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">WaveLink</string>
+    <string name="slogan">Your Sound. Everywhere.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_devices">Devices</string>
+    <string name="nav_connected">Session</string>
+    <string name="nav_settings">Settings</string>
+    <string name="scanning_nearby">Scanning local network…</string>
+    <string name="no_devices_found">No compatible WaveLink computers found yet.</string>
+    <string name="no_devices_hint">Open WaveLink Desktop on your computer connected to the same Wi-Fi/LAN network. No IP address is needed.</string>
+    <string name="connect">Connect</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="mute">Mute</string>
+    <string name="unmute">Unmute</string>
+    <string name="available">Available</string>
+    <string name="busy">Busy</string>
+    <string name="connected">Connected</string>
+    <string name="connecting">Connecting…</string>
+    <string name="pairing_title">Enter Pairing Code</string>
+    <string name="pairing_subtitle">Enter the 6-digit code displayed on your computer and confirm the security code matches.</string>
+    <string name="audio_settings">Audio Settings</string>
+    <string name="network_settings">Network Settings</string>
+    <string name="trusted_devices">Trusted Devices</string>
+    <string name="permissions">Permissions</string>
+    <string name="diagnostics">Diagnostics</string>
+    <string name="about_wavelink">About WaveLink</string>
+    <string name="notification_channel_name">WaveLink Audio Streaming</string>
+    <string name="notification_title">WaveLink Streaming Active</string>
+</resources>

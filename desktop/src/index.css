@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-zinc-50 text-zinc-900 dark:bg-charcoal-950 dark:text-zinc-100 transition-colors duration-150;
+  }
+}
+
+/* Custom subtle range slider styling */
+input[type="range"] {
+  accent-color: #8b5cf6;
+}
