@@ -48,7 +48,7 @@
 - **Phase 8 — v0.2.0 Primary Instant QR Web Mode & Multi-OS Packaging**
   - **Primary Zero-App Phone Streaming (`desktop/src-tauri/src/web_bridge.rs` + `web_player.html`):** Embedded local LAN HTTP + WebSocket (`WLWB` PCM16) audio receiver on port `48210`, offline Rust SVG QR generation, random 128-bit `OsRng` access token + 6-digit backup code, constant-time auth + per-IP rate limiting, live browser playback for **Android Chrome & iPhone/iPad Safari** (`Web Audio API` adaptive playout scheduler, real RTT/buffer/underrun diagnostics, volume/mute, real-time frequency visualizer, screen wake-lock, EN/AR toggle), and primary QR Hero Dashboard UI with source switching (System Audio / Desktop Mic), token rotation, and per-phone disconnect.
   - **Cross-Platform Audio Backends:** Native Linux PipeWire + virtual microphone, Windows 10/11 WASAPI Loopback (zero extra drivers), macOS 12+ CoreAudio (`arm64` & `x64`) with static `libopus 1.5.2` linking (`audio-engine/build.rs`).
-  - **Automated Multi-OS CI & Official Download Site:** GitHub Actions matrix (`.github/workflows/release.yml`) producing Windows `.exe`/`.msi`, macOS `aarch64`/`x64` `.dmg`, Linux `.AppImage`/`.deb`/`.rpm`/`.tar.gz`, and optional Android `.apk`, served via English-primary (Arabic secondary toggle) GitHub Pages at `https://koko65456.github.io/WaveLink/`.
+  - **Automated Multi-OS CI & Official Download Site:** GitHub Actions matrix (`.github/workflows/release.yml`) producing Windows `.exe`/`.msi`, macOS `aarch64`/`x64` `.dmg`, Linux `.AppImage`/`.deb`/`.rpm`/`.tar.gz`, and optional Android `.apk`, served via English-primary (Arabic secondary toggle) GitHub Pages at `https://akram79k.github.io/WaveLink/`.
 
 ---
 

@@ -8,9 +8,9 @@
 
 Stream computer audio directly to **any Android or iPhone by scanning a QR code — zero phone app required**, over your local Wi-Fi/LAN with zero cloud servers and zero manual IP entry. Available for **Windows**, **macOS**, and **All Linux Distributions** (plus an optional native Android Pro APK for phone-mic & background streaming).
 
-[![Download Website](https://img.shields.io/badge/🌐_Official_Download_Page-7C3AED?style=for-the-badge)](https://koko65456.github.io/WaveLink/)
-[![Latest Release](https://img.shields.io/github/v/release/koko65456/WaveLink?style=for-the-badge&color=8B5CF6)](https://github.com/koko65456/WaveLink/releases/latest)
-[![Multi-OS CI](https://img.shields.io/github/actions/workflow/status/koko65456/WaveLink/release.yml?style=for-the-badge&label=Multi-OS%20Builds)](https://github.com/koko65456/WaveLink/actions/workflows/release.yml)
+[![Download Website](https://img.shields.io/badge/🌐_Official_Download_Page-7C3AED?style=for-the-badge)](https://akram79k.github.io/WaveLink/)
+[![Latest Release](https://img.shields.io/github/v/release/akram79k/WaveLink?style=for-the-badge&color=8B5CF6)](https://github.com/akram79k/WaveLink/releases/latest)
+[![Multi-OS CI](https://img.shields.io/github/actions/workflow/status/akram79k/WaveLink/release.yml?style=for-the-badge&label=Multi-OS%20Builds)](https://github.com/akram79k/WaveLink/actions/workflows/release.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge)](LICENSE)
 
 </div>
@@ -31,7 +31,7 @@ Stream computer audio directly to **any Android or iPhone by scanning a QR code 
 
 ## 📥 Download for Every Platform
 
-👉 **[Visit the Official Download Page](https://koko65456.github.io/WaveLink/)** *(English primary, Arabic RTL toggle included)*
+👉 **[Visit the Official Download Page](https://akram79k.github.io/WaveLink/)** *(English primary, Arabic RTL toggle included)*
 
 | Platform | Available Packages | Native Audio Backend |
 | :--- | :--- | :--- |
@@ -43,7 +43,7 @@ Stream computer audio directly to **any Android or iPhone by scanning a QR code 
 
 ### Quick 1-Line Linux Install (No `sudo` Required)
 ```bash
-curl -fsSL https://github.com/koko65456/WaveLink/releases/latest/download/WaveLink-v0.3.0-linux-x86_64.tar.gz | tar -xz && ./wavelink-linux-x86_64/install.sh
+curl -fsSL https://github.com/akram79k/WaveLink/releases/latest/download/WaveLink-v0.3.0-linux-x86_64.tar.gz | tar -xz && ./wavelink-linux-x86_64/install.sh
 ```
 
 ---

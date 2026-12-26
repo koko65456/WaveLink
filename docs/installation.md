@@ -2,7 +2,7 @@
 
 ## 1. Quick Start — Instant Phone Audio via QR Code (No Phone App Needed)
 
-1. Install **WaveLink Desktop** on Windows, macOS, or Linux from [koko65456.github.io/WaveLink](https://koko65456.github.io/WaveLink/).
+1. Install **WaveLink Desktop** on Windows, macOS, or Linux from [akram79k.github.io/WaveLink](https://akram79k.github.io/WaveLink/).
 2. Launch WaveLink — a live offline **QR Code** appears immediately on the Dashboard.
 3. Point **any Android or iPhone camera** (on the same Wi-Fi network) at the QR Code and tap **Play** in Chrome or Safari.
 
@@ -80,7 +80,7 @@ When Mode B (*Android Mic → Desktop Virtual Mic*) or Mode E (*Two-Way*) starts
 
 ## 3. Windows 10 & 11 (x64)
 
-- Download the `.exe` (NSIS Setup) or `.msi` installer from [GitHub Releases](https://github.com/koko65456/WaveLink/releases/latest).
+- Download the `.exe` (NSIS Setup) or `.msi` installer from [GitHub Releases](https://github.com/akram79k/WaveLink/releases/latest).
 - Uses native **Windows WASAPI Loopback** for desktop system audio capture with zero extra virtual audio drivers required.
 - On first launch, allow WaveLink through Windows Defender Firewall for **Private networks** so phones on your Wi-Fi can reach the QR Web Receiver (`48210/tcp`).
 
@@ -88,7 +88,7 @@ When Mode B (*Android Mic → Desktop Virtual Mic*) or Mode E (*Two-Way*) starts
 
 ## 4. macOS 12+ (Apple Silicon & Intel)
 
-- Download `WaveLink_*_aarch64.dmg` (M1–M4) or `WaveLink_*_x64.dmg` (Intel) from [GitHub Releases](https://github.com/koko65456/WaveLink/releases/latest).
+- Download `WaveLink_*_aarch64.dmg` (M1–M4) or `WaveLink_*_x64.dmg` (Intel) from [GitHub Releases](https://github.com/akram79k/WaveLink/releases/latest).
 - Drag **WaveLink.app** into **Applications**. `libopus` is statically linked (no Homebrew required).
 - For capturing macOS system output audio, install a free CoreAudio loopback driver such as **BlackHole 2ch** and select it under **Audio Devices**.
 
